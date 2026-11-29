@@ -249,3 +249,31 @@
  outline:2px solid var(--accent)!important;
  outline-offset:2px;
 }
+
+/* Phase 1: prevent the task-selection pill from stretching on mobile before drag. */
+@media(max-width:900px){
+ #taskList .sel-bar.ux-floating-selection{
+  top:auto!important;
+  bottom:calc(72px + env(safe-area-inset-bottom))!important;
+  width:max-content!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  flex:0 0 auto!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  align-content:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  overflow:hidden!important;
+ }
+ #taskList .sel-bar.ux-floating-selection::before,
+ #taskList .sel-bar.ux-floating-selection::after{pointer-events:none}
+}
+.exam-kind-short{display:none}
+@media(max-width:520px){
+ #examBox .view-switch{display:flex;flex-wrap:wrap;gap:6px}
+ #examBox .exam-kind-full{display:none}
+ #examBox .exam-kind-short{display:inline}
+}
