@@ -203,3 +203,47 @@
  #taskList .sel-bar.ux-floating-selection button svg{width:18px;height:18px}
  #taskList .sel-bar.ux-floating-selection.is-dragging{cursor:grabbing!important;user-select:none}
 }
+
+/* Two narrowly-scoped visual corrections requested for task selection and note categories. */
+@media (min-width:901px){
+ #taskList .sel-bar.ux-floating-selection{
+  width:max-content!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  flex:0 0 auto!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  align-content:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+  margin:0!important;
+ }
+}
+.ux-notes-toolbar .ux-note-category-group button{
+ background:var(--sky)!important;
+ color:var(--accent2)!important;
+ border:1px solid var(--line)!important;
+ border-radius:12px!important;
+ padding:8px 12px!important;
+ min-height:38px;
+ font:inherit!important;
+ font-weight:700!important;
+ line-height:1.35;
+ box-shadow:none!important;
+ cursor:pointer;
+ transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+.ux-notes-toolbar .ux-note-category-group button:hover,
+.ux-notes-toolbar .ux-note-category-group button:focus-visible{
+ background:var(--accent)!important;
+ color:#fff!important;
+ border-color:var(--accent)!important;
+}
+.ux-notes-toolbar .ux-note-category-group button:focus-visible{
+ outline:2px solid var(--accent)!important;
+ outline-offset:2px;
+}
