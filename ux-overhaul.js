@@ -218,14 +218,14 @@ const mo=new MutationObserver(()=>{installSettings();installAdmin()});if(documen
 /* Private notes — private per-user Firestore collection, read-only preview and explicit editing. */
 (function(){
 const $=s=>document.querySelector(s);
-let notes=[],notesUid=null,notesUnsub=null,activeNote=null,saveTimer=null,notesQuery='',sortMode='updated',editing=false,history=[],historyAt=-1,notesReady=false,openDetailRequested=false;
+let notes=[],notesUid=null,notesUnsub=null,activeNote=null,saveTimer=null,notesQuery='',notesCategory='',sortMode='updated',editing=false,history=[],historyAt=-1,notesReady=false,openDetailRequested=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const owner=()=>typeof auth!=='undefined'&&auth?.currentUser?auth.currentUser.uid:null;
 const plain=html=>{const d=document.createElement('div');d.innerHTML=html||'';return (d.innerText||d.textContent||'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()};
 const stamp=v=>v?new Intl.DateTimeFormat('ar',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'—';
 function stop(){if(notesUnsub){try{notesUnsub()}catch(e){}}notesUnsub=null;notesUid=null;notes=[];activeNote=null;editing=false;clearTimeout(saveTimer)}
 function sorted(){return notes.slice().sort((a,b)=>(Number(!!b.pinned)-Number(!!a.pinned))||(sortMode==='created'?(b.createdAt||0)-(a.createdAt||0):(b.updatedAt||0)-(a.updatedAt||0)))}
-function visible(){return sorted().filter(n=>!notesQuery||(n.title+' '+plain(n.body)+' '+(n.category||'')).toLowerCase().includes(notesQuery.toLowerCase()))}
+function visible(){return sorted().filter(n=>(!notesCategory||n.category===notesCategory)&&(!notesQuery||(n.title+' '+plain(n.body)+' '+(n.category||'')).toLowerCase().includes(notesQuery.toLowerCase()))}
 function start(){
  const uid=owner(),root=$('#notesApp');if(!root)return;
  if(!uid){stop();root.innerHTML='<div class="empty">الملاحظات الشخصية تتطلب تسجيل الدخول، وهي غير متاحة في وضع الزائرة.<br><button class="btn primary" onclick="showAuth(\'login\')">تسجيل الدخول</button></div>';return}
@@ -249,7 +249,7 @@ function renderApp(){
 function renderList(){
  const list=$('#uxNoteList');if(!list)return;const arr=visible(),cats=[...new Set(notes.map(n=>n.category).filter(Boolean))];
  const catBox=$('#uxNoteCategories');if(catBox)catBox.innerHTML='<button type="button" data-cat="">الكل</button>'+cats.map(c=>'<button type="button" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'<button type="button" id="uxAddCategory">＋ تصنيف</button>';
- catBox?.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{notesQuery=b.dataset.cat;renderList()}));
+ catBox?.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{notesCategory=b.dataset.cat;renderList()}));
  $('#uxAddCategory')?.addEventListener('click',()=>{const c=prompt('اسم التصنيف الجديد');if(!c?.trim())return;const n=notes.find(x=>x.id===activeNote);if(n){n.category=c.trim();saveMeta(n,{category:n.category})}else toast('أنشئي ملاحظة أولاً ثم اختاري تصنيفها.')});
  list.innerHTML=arr.length?arr.map(n=>'<button type="button" class="ux-note-card '+(n.id===activeNote?'active':'')+'" data-note="'+esc(n.id)+'" style="--note-bg:'+safeColor(n.color)+';--note-ink:'+noteInk(n.color)+'"><strong>'+(n.pinned?'◆ ':'')+esc(n.title||'ملاحظة بلا عنوان')+'</strong><span class="ux-note-preview">'+esc(plain(n.body).slice(0,110)||'لا يوجد محتوى بعد')+'</span><small>أُنشئت: '+stamp(n.createdAt)+'</small><small>آخر تعديل: '+stamp(n.updatedAt)+'</small>'+(n.category?'<em>'+esc(n.category)+'</em>':'')+'</button>').join(''):'<div class="empty">لا توجد ملاحظات بعد. أنشئي ملاحظتك الأولى.</div>';
  list.querySelectorAll('[data-note]').forEach(b=>b.addEventListener('click',()=>{flushSave();activeNote=b.dataset.note;editing=false;openDetailRequested=true;renderList();renderEditor()}));
