@@ -277,3 +277,15 @@
  #examBox .exam-kind-full{display:none}
  #examBox .exam-kind-short{display:inline}
 }
+
+/* Recurring exam-season tabs and overflow menu */
+.exam-filter-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
+.exam-primary-tabs{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0;overflow:hidden}
+.exam-primary-tabs button{white-space:nowrap;flex:0 1 auto}
+.exam-more{position:relative;flex:0 0 auto}
+.exam-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-size:22px;font-weight:700;line-height:1}
+.exam-more>summary::-webkit-details-marker{display:none}
+.exam-more[open]>summary{background:var(--surface-2);border-color:var(--primary)}
+.exam-more-menu{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 6px);min-width:145px;padding:6px;display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:0 8px 24px #0002}
+.exam-more-menu button{border:0;border-radius:9px;padding:9px 12px;text-align:right;background:transparent;color:var(--text);white-space:nowrap}
+.exam-more-menu button:hover,.exam-more-menu button.active{background:var(--primary-soft,var(--surface-2));color:var(--primary)}
