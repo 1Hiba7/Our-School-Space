@@ -983,7 +983,7 @@ function renderToolsLinks(){const el=document.getElementById('linksBox');if(!el)
 const EXAM_KINDS=['الشهرين الفصل 1','الشهرين الفصل 2','النهائي الفصل 1','النهائي الفصل 2'];
 const DEFAULT_EXAM_SEASON={start:'09-01',end:'01-15'};
 function examSeasonConfig(){return{...DEFAULT_EXAM_SEASON,...(data.examSeason||{})}}
-function validMonthDay(v){return /^\\d{2}-\\d{2}$/.test(v)&&(()=>{const [m,d]=v.split('-').map(Number);return m>=1&&m<=12&&d>=1&&d<=new Date(2024,m,0).getDate()})()}
+function validMonthDay(v){return /^\d{2}-\d{2}$/.test(v)&&(()=>{const [m,d]=v.split('-').map(Number);return m>=1&&m<=12&&d>=1&&d<=new Date(2024,m,0).getDate()})()}
 function isFirstExamSeason(){const {start,end}=examSeasonConfig(),now=new Date(),md=String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');return start<=end?(md>=start&&md<=end):(md>=start||md<=end)}
 function examSeasonPrimary(){return isFirstExamSeason()?['الشهرين الفصل 1','النهائي الفصل 1']:['الشهرين الفصل 2','النهائي الفصل 2']}
 function examSeasonSecondary(){return isFirstExamSeason()?['الشهرين الفصل 2','النهائي الفصل 2']:['الشهرين الفصل 1','النهائي الفصل 1']}
