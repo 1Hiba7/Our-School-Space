@@ -97,18 +97,23 @@ function searchable(){
  return out;
 }
 function currentSearchScope(){const id=document.querySelector('.view:not(.hidden)')?.id||'home';return ({tasks:'المهام',notes:'ملاحظاتي',info:'الإعلانات',activities:'الأنشطة',books:'الكتب',calendar:'التقويم'})[id]||'all'}
+function activityFiltersMarkup(){const f=typeof pfGet==='function'?pfGet('act'):{},projects=typeof data!=='undefined'?(data.projects||[]):[],subs=[...new Set(projects.map(p=>p.subject).filter(Boolean))],ids=new Set(projects.flatMap(p=>p.participants||[])),users=typeof data!=='undefined'?(data.profiles||[]).filter(u=>ids.has(u.id)):[];return '<div class="ux-search-activity-filters"><label>المادة<select data-activity-filter="s"><option value="">كل المواد</option>'+subs.map(v=>'<option value="'+escHtml(v)+'" '+(f.s===v?'selected':'')+'>'+escHtml(typeof subjName==='function'?subjName(v):v)+'</option>').join('')+'</select></label><label>الطالبة<select data-activity-filter="u"><option value="">كل الطالبات</option>'+users.map(u=>'<option value="'+escHtml(u.id)+'" '+(f.u===u.id?'selected':'')+'>'+escHtml(u.name)+'</option>').join('')+'</select></label><label>من تاريخ<input type="date" data-activity-filter="a" value="'+escHtml(f.a||'')+'"></label><label>إلى تاريخ<input type="date" data-activity-filter="b" value="'+escHtml(f.b||'')+'"></label><button type="button" class="btn ghost" data-clear-activity-filters>مسح الفلاتر</button></div>'}
 function openSearch(){
  if(layer)layer.remove();const scope=currentSearchScope();filter=scope==='all'?'all':scope;
  layer=document.createElement('div');layer.className='ux-search-layer';
  const scoped=scope!=='all';
  const filters=scoped?'': '<div class="ux-search-filters"><button class="active" data-filter="all">الكل</button><button data-filter="المهام">المهام</button><button data-filter="الإعلانات">الإعلانات</button><button data-filter="الأنشطة">الأنشطة</button><button data-filter="التقويم">التقويم</button><button data-filter="الكتب">الكتب</button></div>';
- layer.innerHTML='<section class="ux-search-dialog" role="dialog" aria-modal="true" aria-label="البحث"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>'+(scoped?'البحث في '+scope:'البحث في مساحتنا المدرسية')+'</strong><button type="button" class="icon-btn" data-close aria-label="إغلاق">×</button></div><input type="search" placeholder="'+(scoped?'ابحثي في '+scope+'...':'ابحثي عن مهمة أو إعلان أو نشاط...')+'" autocomplete="off">'+filters+'<div class="ux-search-results"><p class="muted">ابدئي بكتابة كلمة للبحث.</p></div></section>';
+ const activityFilters=scope==='الأنشطة'?activityFiltersMarkup():'';
+ layer.innerHTML='<section class="ux-search-dialog" role="dialog" aria-modal="true" aria-label="البحث"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>'+(scoped?'البحث في '+scope:'البحث في مساحتنا المدرسية')+'</strong><button type="button" class="icon-btn" data-close aria-label="إغلاق">×</button></div><input type="search" placeholder="'+(scoped?'ابحثي في '+scope+'...':'ابحثي عن مهمة أو إعلان أو نشاط...')+'" autocomplete="off">'+filters+activityFilters+'<div class="ux-search-results"><p class="muted">ابدئي بكتابة كلمة للبحث.</p></div></section>';
  document.body.append(layer);const input=layer.querySelector('input');input.focus();layer.querySelector('[data-close]').onclick=()=>layer.remove();layer.addEventListener('click',e=>{if(e.target===layer)layer.remove()});
+ layer.querySelectorAll('[data-activity-filter]').forEach(el=>el.addEventListener('change',()=>{if(typeof pfs!=='undefined'){pfs.act=pfs.act||{};pfs.act[el.dataset.activityFilter]=el.value}runSearch(input.value)}));
+ layer.querySelector('[data-clear-activity-filters]')?.addEventListener('click',()=>{if(typeof pfs!=='undefined')pfs.act={q:'',s:'',u:'',a:'',b:''};layer.querySelectorAll('[data-activity-filter]').forEach(el=>el.value='');runSearch(input.value)});
  layer.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;layer.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));runSearch(input.value)}));
  input.addEventListener('input',()=>runSearch(input.value));layer.addEventListener('keydown',e=>{if(e.key==='Escape')layer.remove()});
 }
 function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search-results'),scope=currentSearchScope(),norm=v=>String(v||'').normalize('NFKC').toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim();q=norm(q);if(!q){box.innerHTML='<p class="muted">ابدئي بكتابة كلمة للبحث.</p>';return}
  let found=searchable().filter(x=>(filter==='all'||x.type===filter)&&(x.title+' '+x.desc).includes(q));
+ if(scope==='الأنشطة'&&typeof pfFilter==='function'&&typeof data!=='undefined'){const filtered=pfFilter('act',[...(data.projects||[]),...(data.activities||[])]),allowed=new Set(filtered.map(x=>String(x.id)));found=found.filter(x=>x.section!=='activities'||allowed.has(String(x.id)))}
  if(scope==='المهام')found=found.filter(x=>x.section==='tasks');
  if(scope==='الإعلانات')found=found.filter(x=>x.section==='info');
  if(scope==='الأنشطة')found=found.filter(x=>x.section==='activities');
@@ -117,7 +122,7 @@ function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search
  if(scope==='ملاحظاتي'){const ns=typeof window.getMasahatunaNotesForSearch==='function'?window.getMasahatunaNotesForSearch():[];found=ns.filter(n=>norm([n.title,n.body,n.category].join(' ')).includes(q)).map(n=>({id:n.id,title:n.title||'ملاحظة بلا عنوان',desc:String(n.body||'').replace(/<[^>]*>/g,'').slice(0,110),type:'ملاحظاتي',section:'notes'}))}
  if(!found.length){box.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';return}
  box.innerHTML=found.slice(0,35).map((x,i)=>'<button type="button" class="ux-search-result" data-result="'+i+'"><span><strong>'+escHtml(x.title)+'</strong><small>'+escHtml(x.type)+' · '+escHtml(x.desc.slice(0,110))+'</small></span><span aria-hidden="true">←</span></button>').join('');
- box.querySelectorAll('[data-result]').forEach(b=>b.addEventListener('click',()=>{const x=found[+b.dataset.result];layer.remove();window.go(x.section);if(x.section==='tasks'&&x.id){setTimeout(()=>{const el=document.querySelector('[data-task-id="'+x.id+'"]');el?.scrollIntoView({behavior:'smooth',block:'center'})},100)}if(x.section==='notes'&&x.id){setTimeout(()=>document.querySelector('[data-note="'+CSS.escape(x.id)+'"]')?.click(),250)}}));
+ box.querySelectorAll('[data-result]').forEach(b=>b.addEventListener('click',()=>{const x=found[+b.dataset.result];layer.remove();window.go(x.section);if(x.section==='tasks'&&x.id)setTimeout(()=>document.querySelector('[data-task-id="'+x.id+'"]')?.scrollIntoView({behavior:'smooth',block:'center'}),100);if(x.section==='books'&&x.id)setTimeout(()=>{const el=Array.from(document.querySelectorAll('[data-book-id]')).find(n=>n.dataset.bookId===String(x.id));if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('ux-search-highlight');setTimeout(()=>el.classList.remove('ux-search-highlight'),2400)}},160);if(x.section==='notes'&&x.id)setTimeout(()=>document.querySelector('[data-note="'+CSS.escape(x.id)+'"]')?.click(),250)}));
 }
 function escHtml(v){return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function improveTaskToolbar(){
@@ -158,7 +163,7 @@ function installSettings(){
   box.append(extra);
   extra.querySelectorAll('[data-font]').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.font;const v=n==='0'?100:Math.max(85,Math.min(150,(Number(prefs.font)||100)+(n==='+'?5:-5)));setFont(v);const r=box.querySelector('input[type="range"]');if(r)r.value=v}));
   const rm=extra.querySelector('#uxReduceMotion');try{rm.checked=localStorage.getItem('masahatuna-reduce-motion')==='1'}catch(e){};document.documentElement.classList.toggle('ux-reduce-motion',rm.checked);rm.addEventListener('change',()=>{document.documentElement.classList.toggle('ux-reduce-motion',rm.checked);try{localStorage.setItem('masahatuna-reduce-motion',rm.checked?'1':'0')}catch(e){}});
-  const back=document.createElement('button');back.type='button';back.className='btn secondary ux-settings-back';back.textContent='→ جميع فئات الإعدادات';back.addEventListener('click',showCategories);box.prepend(back);
+  const back=document.createElement('button');back.type='button';back.className='btn secondary ux-settings-back';back.textContent='→ جميع فئات الإعدادات';back.hidden=true;back.addEventListener('click',showCategories);box.prepend(back);
   function showCategories(){categories.hidden=false;back.hidden=true;cards.forEach(c=>c.hidden=true);extra.hidden=true;reorder.hidden=true}
   function select(i){categories.hidden=true;back.hidden=false;cards.forEach((c,n)=>c.hidden=n!==i);extra.hidden=i!==1;reorder.hidden=i!==3;try{localStorage.setItem('masahatuna-settings-tab',String(i))}catch(e){}}
   const nav=document.getElementById('mainNav'),moreMenu=document.querySelector('.ux-more-menu');
@@ -187,7 +192,7 @@ function installSettings(){
   const saveOrder=()=>{const ids=Array.from(reorder.querySelectorAll('[data-order-id]')).map(x=>x.dataset.orderId);applyOrder(ids);try{localStorage.setItem(accountKey(),JSON.stringify(ids))}catch(e){}renderOrder()};
   const move=(id,delta)=>{const ids=Array.from(reorder.querySelectorAll('[data-order-id]')).map(x=>x.dataset.orderId),i=ids.indexOf(id),j=i+delta;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];applyOrder(ids);try{localStorage.setItem(accountKey(),JSON.stringify(ids))}catch(e){}renderOrder()};
   reorder.querySelector('#uxResetSectionOrder').addEventListener('click',()=>{try{localStorage.removeItem(accountKey())}catch(e){}applyOrder(originalOrder);renderOrder()});
-  applyOrder(readOrder());renderOrder();
+  applyOrder(readOrder());renderOrder();showCategories();
   showCategories();box.dataset.uxCategories='1';
  };
  wrapped.__uxWrapped=true;window.renderSettings=wrapped;
