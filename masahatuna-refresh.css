@@ -651,3 +651,9 @@ body{font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--paper);color
 #calcHist>div:hover{background:color-mix(in srgb,var(--accent) 16%,var(--sky))}
 @media(min-width:1001px){#settingsBox{width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))!important;justify-content:stretch}#settingsBox>section{min-width:0}}
 @media(max-width:1000px){#settingsBox{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Search is accessed only from the topbar; retain note sorting and creation controls. */
+.ux-notes-toolbar input#uxNoteSearch{display:none!important}
+.ux-notes-toolbar{grid-template-columns:minmax(0,1fr) auto!important}
+.ux-sidebar .ux-side-bottom{display:flex!important;flex-direction:column;gap:5px}
+.ux-sidebar .ux-settings-subnav{order:0}
