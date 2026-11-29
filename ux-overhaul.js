@@ -330,8 +330,8 @@ function renderListCardsOnly(){const list=$('#uxNoteList');if(!list)return;const
 async function createNote(initial){
  if(!owner()||owner()!==notesUid)return;const btn=$('#uxNewNote');if(btn)btn.disabled=true;
  const id=typeof uid==='function'?uid('note'):('note_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),now=Date.now(),seed=initial||{};
- try{await db.collection('users').doc(notesUid).collection('notes').doc(id).set({ownerUid:notesUid,title:String(seed.title||''),body:String(seed.body||''),category:String(seed.category||''),color:'#FFFFFF',pinned:false,createdAt:now,updatedAt:now});activeNote=id;editing=true;openDetailRequested=true;history=[];historyAt=-1;renderList()}
- catch(e){toast(e&&e.code==='permission-denied'?'قواعد Firestore تمنع إنشاء الملاحظات حالياً.':'تعذر إنشاء الملاحظة.');}
+ try{await db.collection('users').doc(notesUid).collection('notes').doc(id).set({ownerUid:notesUid,title:String(seed.title||''),body:String(seed.body||''),category:String(seed.category||''),color:'#FFFFFF',pinned:false,createdAt:now,updatedAt:now});activeNote=id;editing=true;openDetailRequested=true;history=[];historyAt=-1;renderList();return true}
+ catch(e){toast(e&&e.code==='permission-denied'?'قواعد Firestore تمنع إنشاء الملاحظات حالياً.':'تعذر إنشاء الملاحظة.');return false}
  finally{if(btn)btn.disabled=false}
 }
 function showCreateNoteDialog(){
@@ -340,7 +340,7 @@ function showCreateNoteDialog(){
  openModal('<div class="modal-head"><h2>ملاحظة جديدة</h2><button type="button" class="icon-btn" id="uxCancelCreateNote" aria-label="إلغاء">×</button></div><form id="uxCreateNoteForm" class="form-grid" style="margin-top:14px"><label class="full"><span class="form-label">عنوان الملاحظة</span><input class="form-control" name="title" maxlength="100" placeholder="عنوان مختصر (اختياري)"></label><label class="full"><span class="form-label">المحتوى</span><textarea class="form-control" name="body" rows="7" placeholder="اكتبي ملاحظتك هنا..." required></textarea></label><div class="full" style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" id="uxCancelCreateNote2">إلغاء</button><button type="submit" class="btn primary">حفظ الملاحظة</button></div></form>');
  const form=$('#uxCreateNoteForm'),cancel=()=>closeModal();
  $('#uxCancelCreateNote')?.addEventListener('click',cancel);$('#uxCancelCreateNote2')?.addEventListener('click',cancel);
- form?.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),body=String(fd.get('body')||'').trim();if(!body)return toast('اكتبي محتوى الملاحظة أولاً.');const submit=form.querySelector('[type="submit"]');submit.disabled=true;await createNote({title:fd.get('title'),body});if(activeNote)closeModal()});
+ form?.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),body=String(fd.get('body')||'').trim();if(!body)return toast('اكتبي محتوى الملاحظة أولاً.');const submit=form.querySelector('[type="submit"]');submit.disabled=true;const created=await createNote({title:fd.get('title'),body});if(created)closeModal()});
 }
 async function updateMeta(patch){const n=notes.find(x=>x.id===activeNote);if(!n)return;const updatedAt=Date.now();try{await db.collection('users').doc(notesUid).collection('notes').doc(n.id).update({...patch,updatedAt});Object.assign(n,patch,{updatedAt});renderList()}catch(e){toast('تعذر تحديث الملاحظة. تحققي من صلاحيات Firestore.')}}
 async function saveMeta(n,patch){await updateMeta(patch)}
