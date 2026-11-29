@@ -207,6 +207,7 @@
 /* Two narrowly-scoped visual corrections requested for task selection and note categories. */
 @media (min-width:901px){
  #taskList .sel-bar.ux-floating-selection{
+  top:auto!important;
   width:max-content!important;
   height:auto!important;
   min-height:0!important;
