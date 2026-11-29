@@ -71,7 +71,7 @@ function initShell(){
   nav.querySelectorAll('[data-nav]:not([data-nav="settings"])').forEach(b=>b.addEventListener('click',()=>{settingsSubnav.hidden=true;syncSettings()}));
   syncSettings();
  }
- if(settings){bottom.append(settings);if(settingsSubnav)bottom.append(settingsSubnav)}if(admin)bottom.append(admin);
+ if(settings){bottom.append(settings);if(settingsSubnav)settings.insertAdjacentElement('afterend',settingsSubnav)}if(admin)bottom.append(admin);
  aside.append(nav,bottom);
  const collapse=brand.querySelector('.ux-brand-collapse');const syncCollapse=()=>{const closed=aside.classList.contains('collapsed');collapse.setAttribute('aria-label',closed?'توسيع الشريط':'طي الشريط');collapse.title=closed?'توسيع الشريط':'طي الشريط';collapse.innerHTML=svg(closed?'panel-left-open':'panel-left-close')};collapse.addEventListener('click',()=>{aside.classList.toggle('collapsed');app.classList.toggle('ux-collapsed',aside.classList.contains('collapsed'));syncCollapse();try{localStorage.setItem('masahatuna-sidebar-collapsed',aside.classList.contains('collapsed')?'1':'0')}catch(e){}});
  head.after(aside);
@@ -117,7 +117,7 @@ function initShell(){
   const close=()=>{menu.hidden=true;fab.setAttribute('aria-expanded','false');fab.classList.remove('is-open')};
   fab.addEventListener('click',()=>{const opening=menu.hidden;menu.hidden=!opening;fab.setAttribute('aria-expanded',String(opening));fab.classList.toggle('is-open',opening)});
   menu.querySelector('[data-create="task"]').addEventListener('click',()=>{close();if(typeof window.openTask==='function')window.openTask()});
-  menu.querySelector('[data-create="note"]').addEventListener('click',()=>{close();if(!window.user||!window.user()){if(typeof window.openProfile==='function')window.openProfile();return}window.go('notes');setTimeout(()=>document.querySelector('#uxNewNote')?.click(),180)});
+  menu.querySelector('[data-create="note"]').addEventListener('click',()=>{close();if(!window.user||!window.user()){if(typeof window.openProfile==='function')window.openProfile();return}showCreateNoteDialog()});
   document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!fab.contains(e.target))close()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  }
@@ -135,18 +135,28 @@ function searchable(){
  add(typeof data!=='undefined'?data.links:[],'الأدوات','tools','title','description');
  return out;
 }
+function currentSearchScope(){const id=document.querySelector('.view:not(.hidden)')?.id||'home';return ({tasks:'المهام',notes:'ملاحظاتي',info:'الإعلانات',activities:'الأنشطة',books:'الكتب',calendar:'التقويم'})[id]||'all'}
 function openSearch(){
- if(layer)layer.remove();filter='all';layer=document.createElement('div');layer.className='ux-search-layer';layer.innerHTML='<section class="ux-search-dialog" role="dialog" aria-modal="true" aria-label="البحث في الموقع"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>البحث في مساحتنا المدرسية</strong><button type="button" class="icon-btn" data-close aria-label="إغلاق">×</button></div><input type="search" placeholder="ابحثي عن مهمة أو إعلان أو نشاط..." autocomplete="off"><div class="ux-search-filters"><button class="active" data-filter="all">الكل</button><button data-filter="المهام">المهام</button><button data-filter="الإعلانات">الإعلانات</button><button data-filter="الأنشطة">الأنشطة</button><button data-filter="التقويم">التقويم</button><button data-filter="الكتب">الكتب</button></div><div class="ux-search-results"><p class="muted">ابدئي بكتابة كلمة للبحث في المحتوى المتاح لكِ.</p></div></section>';
+ if(layer)layer.remove();const scope=currentSearchScope();filter=scope==='all'?'all':scope;
+ layer=document.createElement('div');layer.className='ux-search-layer';
+ const scoped=scope!=='all';
+ const filters=scoped?'': '<div class="ux-search-filters"><button class="active" data-filter="all">الكل</button><button data-filter="المهام">المهام</button><button data-filter="الإعلانات">الإعلانات</button><button data-filter="الأنشطة">الأنشطة</button><button data-filter="التقويم">التقويم</button><button data-filter="الكتب">الكتب</button></div>';
+ layer.innerHTML='<section class="ux-search-dialog" role="dialog" aria-modal="true" aria-label="البحث"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>'+(scoped?'البحث في '+scope:'البحث في مساحتنا المدرسية')+'</strong><button type="button" class="icon-btn" data-close aria-label="إغلاق">×</button></div><input type="search" placeholder="'+(scoped?'ابحثي في '+scope+'...':'ابحثي عن مهمة أو إعلان أو نشاط...')+'" autocomplete="off">'+filters+'<div class="ux-search-results"><p class="muted">ابدئي بكتابة كلمة للبحث.</p></div></section>';
  document.body.append(layer);const input=layer.querySelector('input');input.focus();layer.querySelector('[data-close]').onclick=()=>layer.remove();layer.addEventListener('click',e=>{if(e.target===layer)layer.remove()});
  layer.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;layer.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));runSearch(input.value)}));
- input.addEventListener('input',()=>runSearch(input.value));
- layer.addEventListener('keydown',e=>{if(e.key==='Escape')layer.remove()});
+ input.addEventListener('input',()=>runSearch(input.value));layer.addEventListener('keydown',e=>{if(e.key==='Escape')layer.remove()});
 }
-function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search-results');q=(q||'').trim().toLocaleLowerCase('ar');if(!q){box.innerHTML='<p class="muted">ابدئي بكتابة كلمة للبحث في المحتوى المتاح لكِ.</p>';return}
- const found=searchable().filter(x=>(filter==='all'||x.type===filter)&&(x.title+' '+x.desc).toLocaleLowerCase('ar').includes(q)).slice(0,35);
+function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search-results'),scope=currentSearchScope(),norm=v=>String(v||'').normalize('NFKC').toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim();q=norm(q);if(!q){box.innerHTML='<p class="muted">ابدئي بكتابة كلمة للبحث.</p>';return}
+ let found=searchable().filter(x=>(filter==='all'||x.type===filter)&&(x.title+' '+x.desc).includes(q));
+ if(scope==='المهام')found=found.filter(x=>x.section==='tasks');
+ if(scope==='الإعلانات')found=found.filter(x=>x.section==='info');
+ if(scope==='الأنشطة')found=found.filter(x=>x.section==='activities');
+ if(scope==='التقويم')found=found.filter(x=>x.section==='calendar');
+ if(scope==='الكتب')found=found.filter(x=>x.section==='books');
+ if(scope==='ملاحظاتي'){const ns=typeof window.getMasahatunaNotesForSearch==='function'?window.getMasahatunaNotesForSearch():[];found=ns.filter(n=>norm([n.title,n.body,n.category].join(' ')).includes(q)).map(n=>({id:n.id,title:n.title||'ملاحظة بلا عنوان',desc:String(n.body||'').replace(/<[^>]*>/g,'').slice(0,110),type:'ملاحظاتي',section:'notes'}))}
  if(!found.length){box.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';return}
- box.innerHTML=found.map((x,i)=>'<button type="button" class="ux-search-result" data-result="'+i+'"><span><strong>'+escHtml(x.title)+'</strong><small>'+escHtml(x.type)+' · '+escHtml(x.desc.slice(0,110))+'</small></span><span aria-hidden="true">←</span></button>').join('');
- box.querySelectorAll('[data-result]').forEach(b=>b.addEventListener('click',()=>{const x=found[+b.dataset.result];layer.remove();window.go(x.section)}));
+ box.innerHTML=found.slice(0,35).map((x,i)=>'<button type="button" class="ux-search-result" data-result="'+i+'"><span><strong>'+escHtml(x.title)+'</strong><small>'+escHtml(x.type)+' · '+escHtml(x.desc.slice(0,110))+'</small></span><span aria-hidden="true">←</span></button>').join('');
+ box.querySelectorAll('[data-result]').forEach(b=>b.addEventListener('click',()=>{const x=found[+b.dataset.result];layer.remove();window.go(x.section);if(x.section==='tasks'&&x.id){setTimeout(()=>{const el=document.querySelector('[data-task-id="'+x.id+'"]');el?.scrollIntoView({behavior:'smooth',block:'center'})},100)}if(x.section==='notes'&&x.id){setTimeout(()=>document.querySelector('[data-note="'+CSS.escape(x.id)+'"]')?.click(),250)}}));
 }
 function escHtml(v){return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function improveTaskToolbar(){
@@ -268,7 +278,7 @@ function renderApp(){
  root.innerHTML='<div class="ux-notes-toolbar"><input id="uxNoteSearch" type="search" placeholder="ابحثي في ملاحظاتك"><select id="uxNoteSort" aria-label="ترتيب الملاحظات"><option value="updated">آخر تعديل</option><option value="created">الأحدث إنشاءً</option></select><button type="button" class="btn primary" id="uxNewNote">＋ ملاحظة جديدة</button></div><div class="ux-notes-workspace"><section class="ux-notes-board"><div class="ux-notes-categories" id="uxNoteCategories"></div><div class="ux-notes-grid" id="uxNoteList"></div></section><section class="ux-note-detail" id="uxNoteEditor" aria-label="تفاصيل الملاحظة"></section></div>';
  $('#uxNoteSearch').value=notesQuery;$('#uxNoteSearch').addEventListener('input',e=>{notesQuery=e.target.value;renderList()});
  $('#uxNoteSort').value=sortMode;$('#uxNoteSort').addEventListener('change',e=>{sortMode=e.target.value;renderList()});
- $('#uxNewNote').addEventListener('click',createNote);
+ $('#uxNewNote').addEventListener('click',showCreateNoteDialog);
  renderList();
 }
 function renderList(){
@@ -317,12 +327,20 @@ async function flushSave(){
  try{await db.collection('users').doc(notesUid).collection('notes').doc(n.id).set({ownerUid:notesUid,title:n.title||'',body:n.body||'',category:n.category||'',color:n.color||'#ffffff',pinned:!!n.pinned,createdAt:n.createdAt||Date.now(),updatedAt:n.updatedAt});const st=$('#uxNoteStatus');if(st)st.textContent='تم الحفظ تلقائياً · '+stamp(n.updatedAt);renderListCardsOnly()}catch(e){const st=$('#uxNoteStatus');if(st)st.textContent='تعذر الحفظ؛ تحققي من قواعد Firestore والاتصال.'}
 }
 function renderListCardsOnly(){const list=$('#uxNoteList');if(!list)return;const arr=visible();list.innerHTML=arr.map(n=>'<button type="button" class="ux-note-card '+(n.id===activeNote?'active':'')+'" data-note="'+esc(n.id)+'" style="--note-bg:'+safeColor(n.color)+'"><strong>'+esc(n.title||'ملاحظة بلا عنوان')+'</strong><span class="ux-note-preview">'+esc(plain(n.body).slice(0,110))+'</span><small>آخر تعديل: '+stamp(n.updatedAt)+'</small></button>').join('');list.querySelectorAll('[data-note]').forEach(b=>b.onclick=()=>{flushSave();activeNote=b.dataset.note;editing=false;renderList()})}
-async function createNote(){
+async function createNote(initial){
  if(!owner()||owner()!==notesUid)return;const btn=$('#uxNewNote');if(btn)btn.disabled=true;
- const id=typeof uid==='function'?uid('note'):('note_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),now=Date.now();
- try{await db.collection('users').doc(notesUid).collection('notes').doc(id).set({ownerUid:notesUid,title:'',body:'',category:'',color:'#FFFFFF',pinned:false,createdAt:now,updatedAt:now});activeNote=id;editing=true;openDetailRequested=true;history=[];historyAt=-1}
- catch(e){toast(e&&e.code==='permission-denied'?'قواعد Firestore تمنع إنشاء الملاحظات حالياً.':'تعذر إنشاء الملاحظة.');}
+ const id=typeof uid==='function'?uid('note'):('note_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),now=Date.now(),seed=initial||{};
+ try{await db.collection('users').doc(notesUid).collection('notes').doc(id).set({ownerUid:notesUid,title:String(seed.title||''),body:String(seed.body||''),category:String(seed.category||''),color:'#FFFFFF',pinned:false,createdAt:now,updatedAt:now});activeNote=id;editing=true;openDetailRequested=true;history=[];historyAt=-1;renderList();return true}
+ catch(e){toast(e&&e.code==='permission-denied'?'قواعد Firestore تمنع إنشاء الملاحظات حالياً.':'تعذر إنشاء الملاحظة.');return false}
  finally{if(btn)btn.disabled=false}
+}
+function showCreateNoteDialog(){
+ if(!owner()||owner()!==notesUid){toast('سجّلي الدخول لإنشاء ملاحظة خاصة.');return}
+ if(typeof openModal!=='function')return toast('تعذر فتح نافذة إنشاء الملاحظة.');
+ openModal('<div class="modal-head"><h2>ملاحظة جديدة</h2><button type="button" class="icon-btn" id="uxCancelCreateNote" aria-label="إلغاء">×</button></div><form id="uxCreateNoteForm" class="form-grid" style="margin-top:14px"><label class="full"><span class="form-label">عنوان الملاحظة</span><input class="form-control" name="title" maxlength="100" placeholder="عنوان مختصر (اختياري)"></label><label class="full"><span class="form-label">المحتوى</span><textarea class="form-control" name="body" rows="7" placeholder="اكتبي ملاحظتك هنا..." required></textarea></label><div class="full" style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" id="uxCancelCreateNote2">إلغاء</button><button type="submit" class="btn primary">حفظ الملاحظة</button></div></form>');
+ const form=$('#uxCreateNoteForm'),cancel=()=>closeModal();
+ $('#uxCancelCreateNote')?.addEventListener('click',cancel);$('#uxCancelCreateNote2')?.addEventListener('click',cancel);
+ form?.addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(form),body=String(fd.get('body')||'').trim();if(!body)return toast('اكتبي محتوى الملاحظة أولاً.');const submit=form.querySelector('[type="submit"]');submit.disabled=true;const created=await createNote({title:fd.get('title'),body});if(created)closeModal()});
 }
 async function updateMeta(patch){const n=notes.find(x=>x.id===activeNote);if(!n)return;const updatedAt=Date.now();try{await db.collection('users').doc(notesUid).collection('notes').doc(n.id).update({...patch,updatedAt});Object.assign(n,patch,{updatedAt});renderList()}catch(e){toast('تعذر تحديث الملاحظة. تحققي من صلاحيات Firestore.')}}
 async function saveMeta(n,patch){await updateMeta(patch)}
@@ -332,4 +350,5 @@ function wrapGo(){if(typeof window.go!=='function'||window.go.__notesWrapped)ret
 function wrapRender(){if(typeof window.render!=='function'||window.render.__notesWrapped)return;const base=window.render;const wrapped=function(){const r=base.apply(this,arguments);setTimeout(watch,0);return r};wrapped.__notesWrapped=true;window.render=wrapped}
 function boot(){wrapGo();wrapRender();watch()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window.getMasahatunaNotesForSearch=()=>notes.map(n=>({...n}));
 })();
