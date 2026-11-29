@@ -71,7 +71,7 @@ function initShell(){
   nav.querySelectorAll('[data-nav]:not([data-nav="settings"])').forEach(b=>b.addEventListener('click',()=>{settingsSubnav.hidden=true;syncSettings()}));
   syncSettings();
  }
- if(settings){bottom.append(settings);if(settingsSubnav)bottom.append(settingsSubnav)}if(admin)bottom.append(admin);
+ if(settings){bottom.append(settings);if(settingsSubnav)settings.insertAdjacentElement('afterend',settingsSubnav)}if(admin)bottom.append(admin);
  aside.append(nav,bottom);
  const collapse=brand.querySelector('.ux-brand-collapse');const syncCollapse=()=>{const closed=aside.classList.contains('collapsed');collapse.setAttribute('aria-label',closed?'توسيع الشريط':'طي الشريط');collapse.title=closed?'توسيع الشريط':'طي الشريط';collapse.innerHTML=svg(closed?'panel-left-open':'panel-left-close')};collapse.addEventListener('click',()=>{aside.classList.toggle('collapsed');app.classList.toggle('ux-collapsed',aside.classList.contains('collapsed'));syncCollapse();try{localStorage.setItem('masahatuna-sidebar-collapsed',aside.classList.contains('collapsed')?'1':'0')}catch(e){}});
  head.after(aside);
@@ -350,4 +350,5 @@ function wrapGo(){if(typeof window.go!=='function'||window.go.__notesWrapped)ret
 function wrapRender(){if(typeof window.render!=='function'||window.render.__notesWrapped)return;const base=window.render;const wrapped=function(){const r=base.apply(this,arguments);setTimeout(watch,0);return r};wrapped.__notesWrapped=true;window.render=wrapped}
 function boot(){wrapGo();wrapRender();watch()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+window.getMasahatunaNotesForSearch=()=>notes.map(n=>({...n}));
 })();
