@@ -135,18 +135,28 @@ function searchable(){
  add(typeof data!=='undefined'?data.links:[],'الأدوات','tools','title','description');
  return out;
 }
+function currentSearchScope(){const id=document.querySelector('.view:not(.hidden)')?.id||'home';return ({tasks:'المهام',notes:'ملاحظاتي',info:'الإعلانات',activities:'الأنشطة',books:'الكتب',calendar:'التقويم'})[id]||'all'}
 function openSearch(){
- if(layer)layer.remove();filter='all';layer=document.createElement('div');layer.className='ux-search-layer';layer.innerHTML='<section class="ux-search-dialog" role="dialog" aria-modal="true" aria-label="البحث في الموقع"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>البحث في مساحتنا المدرسية</strong><button type="button" class="icon-btn" data-close aria-label="إغلاق">×</button></div><input type="search" placeholder="ابحثي عن مهمة أو إعلان أو نشاط..." autocomplete="off"><div class="ux-search-filters"><button class="active" data-filter="all">الكل</button><button data-filter="المهام">المهام</button><button data-filter="الإعلانات">الإعلانات</button><button data-filter="الأنشطة">الأنشطة</button><button data-filter="التقويم">التقويم</button><button data-filter="الكتب">الكتب</button></div><div class="ux-search-results"><p class="muted">ابدئي بكتابة كلمة للبحث في المحتوى المتاح لكِ.</p></div></section>';
+ if(layer)layer.remove();const scope=currentSearchScope();filter=scope==='all'?'all':scope;
+ layer=document.createElement('div');layer.className='ux-search-layer';
+ const scoped=scope!=='all';
+ const filters=scoped?'': '<div class="ux-search-filters"><button class="active" data-filter="all">الكل</button><button data-filter="المهام">المهام</button><button data-filter="الإعلانات">الإعلانات</button><button data-filter="الأنشطة">الأنشطة</button><button data-filter="التقويم">التقويم</button><button data-filter="الكتب">الكتب</button></div>';
+ layer.innerHTML='<section class="ux-search-dialog" role="dialog" aria-modal="true" aria-label="البحث"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px"><strong>'+(scoped?'البحث في '+scope:'البحث في مساحتنا المدرسية')+'</strong><button type="button" class="icon-btn" data-close aria-label="إغلاق">×</button></div><input type="search" placeholder="'+(scoped?'ابحثي في '+scope+'...':'ابحثي عن مهمة أو إعلان أو نشاط...')+'" autocomplete="off">'+filters+'<div class="ux-search-results"><p class="muted">ابدئي بكتابة كلمة للبحث.</p></div></section>';
  document.body.append(layer);const input=layer.querySelector('input');input.focus();layer.querySelector('[data-close]').onclick=()=>layer.remove();layer.addEventListener('click',e=>{if(e.target===layer)layer.remove()});
  layer.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;layer.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));runSearch(input.value)}));
- input.addEventListener('input',()=>runSearch(input.value));
- layer.addEventListener('keydown',e=>{if(e.key==='Escape')layer.remove()});
+ input.addEventListener('input',()=>runSearch(input.value));layer.addEventListener('keydown',e=>{if(e.key==='Escape')layer.remove()});
 }
-function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search-results');q=(q||'').trim().toLocaleLowerCase('ar');if(!q){box.innerHTML='<p class="muted">ابدئي بكتابة كلمة للبحث في المحتوى المتاح لكِ.</p>';return}
- const found=searchable().filter(x=>(filter==='all'||x.type===filter)&&(x.title+' '+x.desc).toLocaleLowerCase('ar').includes(q)).slice(0,35);
+function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search-results'),scope=currentSearchScope(),norm=v=>String(v||'').normalize('NFKC').toLocaleLowerCase('ar').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim();q=norm(q);if(!q){box.innerHTML='<p class="muted">ابدئي بكتابة كلمة للبحث.</p>';return}
+ let found=searchable().filter(x=>(filter==='all'||x.type===filter)&&(x.title+' '+x.desc).includes(q));
+ if(scope==='المهام')found=found.filter(x=>x.section==='tasks');
+ if(scope==='الإعلانات')found=found.filter(x=>x.section==='info');
+ if(scope==='الأنشطة')found=found.filter(x=>x.section==='activities');
+ if(scope==='التقويم')found=found.filter(x=>x.section==='calendar');
+ if(scope==='الكتب')found=found.filter(x=>x.section==='books');
+ if(scope==='ملاحظاتي'){const ns=Array.isArray(window.notes)?window.notes:[];found=ns.filter(n=>norm([n.title,n.body,n.category].join(' ')).includes(q)).map(n=>({id:n.id,title:n.title||'ملاحظة بلا عنوان',desc:String(n.body||'').replace(/<[^>]*>/g,'').slice(0,110),type:'ملاحظاتي',section:'notes'}))}
  if(!found.length){box.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';return}
- box.innerHTML=found.map((x,i)=>'<button type="button" class="ux-search-result" data-result="'+i+'"><span><strong>'+escHtml(x.title)+'</strong><small>'+escHtml(x.type)+' · '+escHtml(x.desc.slice(0,110))+'</small></span><span aria-hidden="true">←</span></button>').join('');
- box.querySelectorAll('[data-result]').forEach(b=>b.addEventListener('click',()=>{const x=found[+b.dataset.result];layer.remove();window.go(x.section)}));
+ box.innerHTML=found.slice(0,35).map((x,i)=>'<button type="button" class="ux-search-result" data-result="'+i+'"><span><strong>'+escHtml(x.title)+'</strong><small>'+escHtml(x.type)+' · '+escHtml(x.desc.slice(0,110))+'</small></span><span aria-hidden="true">←</span></button>').join('');
+ box.querySelectorAll('[data-result]').forEach(b=>b.addEventListener('click',()=>{const x=found[+b.dataset.result];layer.remove();window.go(x.section);if(x.section==='tasks'&&x.id){setTimeout(()=>{const el=document.querySelector('[data-task-id="'+x.id+'"]');el?.scrollIntoView({behavior:'smooth',block:'center'})},100)}}));
 }
 function escHtml(v){return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function improveTaskToolbar(){
