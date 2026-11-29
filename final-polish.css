@@ -174,3 +174,32 @@
 #settingsBox>.ux-settings-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start}
 #settingsBox>.ux-settings-categories .ux-settings-category{width:100%;min-height:104px}
 .ux-accessibility-extra{margin-top:14px}
+
+/* Scoped desktop corrections for the four requested task/sidebar issues only. */
+@media (min-width:901px){
+ .ux-sidebar.collapsed .ux-side-brand{position:relative!important}
+ .ux-sidebar.collapsed .ux-side-brand .ux-brand-collapse{
+  top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+ }
+ body:has(.ux-sidebar.collapsed) #uxCreateFab{right:98px!important}
+ body:has(.ux-sidebar.collapsed) #uxCreateMenu{right:104px!important}
+ #uxCreateFab{right:266px!important}
+ #uxCreateMenu{right:272px!important}
+ #taskList .sel-bar.ux-floating-selection{
+  position:fixed!important;left:50%!important;right:auto!important;
+  bottom:24px!important;transform:translateX(-50%)!important;
+  width:max-content!important;max-width:calc(100vw - 32px)!important;
+  min-width:0!important;flex-wrap:nowrap!important;justify-content:center!important;
+  border-radius:999px!important;padding:7px 10px!important;gap:6px!important;
+  cursor:grab!important;touch-action:pan-y!important;
+ }
+ #taskList .sel-bar.ux-floating-selection strong{margin:0 5px!important;white-space:nowrap}
+ #taskList .sel-bar.ux-floating-selection button{
+  width:36px!important;height:36px!important;min-width:36px!important;
+  padding:0!important;border-radius:50%!important;font-size:0!important;
+  display:grid!important;place-items:center!important;
+ }
+ #taskList .sel-bar.ux-floating-selection button svg{width:18px;height:18px}
+ #taskList .sel-bar.ux-floating-selection.is-dragging{cursor:grabbing!important;user-select:none}
+}
