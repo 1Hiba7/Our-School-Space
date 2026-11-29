@@ -241,7 +241,7 @@ function start(){
 function renderApp(){
  const root=$('#notesApp');if(!root)return;
  const cats=[...new Set(notes.map(n=>n.category).filter(Boolean))];
- root.innerHTML='<div class="ux-notes-toolbar"><select id="uxNoteSort" aria-label="ترتيب الملاحظات"><option value="updated">آخر تعديل</option><option value="created">الأحدث إنشاءً</option></select><button type="button" class="btn primary" id="uxNewNote">＋ ملاحظة جديدة</button></div><div class="ux-notes-workspace"><section class="ux-notes-board"><div class="ux-notes-categories" id="uxNoteCategories"></div><div class="ux-notes-grid" id="uxNoteList"></div></section><section class="ux-note-detail" id="uxNoteEditor" aria-label="تفاصيل الملاحظة"></section></div>';
+ root.innerHTML='<div class="ux-notes-toolbar"><div class="ux-note-category-group" id="uxNoteCategories"></div><div class="ux-note-toolbar-actions"><select id="uxNoteSort" aria-label="ترتيب الملاحظات"><option value="updated">آخر تعديل</option><option value="created">الأحدث إنشاءً</option></select><button type="button" class="btn primary" id="uxNewNote">＋ ملاحظة جديدة</button></div></div><div class="ux-notes-workspace"><section class="ux-notes-board"><div class="ux-notes-grid" id="uxNoteList"></div></section><section class="ux-note-detail" id="uxNoteEditor" aria-label="تفاصيل الملاحظة"></section></div>';
  $('#uxNoteSort').value=sortMode;$('#uxNoteSort').addEventListener('change',e=>{sortMode=e.target.value;renderList()});
  $('#uxNewNote').addEventListener('click',showCreateNoteDialog);
  renderList();
