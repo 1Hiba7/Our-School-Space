@@ -126,7 +126,7 @@ function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search
 }
 function escHtml(v){return String(v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function improveTaskToolbar(){
- const bar=$('#taskList .sel-bar');if(!bar||bar.dataset.uxReady)return;bar.dataset.uxReady='1';
+ const bar=$('#taskList .sel-bar');if(!bar||bar.dataset.uxReady)return;bar.dataset.uxReady='1';bar.classList.add('ux-floating-selection');
  const count=bar.querySelector('strong');if(count){count.textContent=count.textContent.replace('تم تحديد','محدد');count.setAttribute('aria-live','polite')}
  bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','إجراءات المهام المحددة');
  const icons=[['bulkTasks(\'done\')','<path d="m5 12 4 4L19 6"/>','إكمال المهام'],['bulkTasks(\'undone\')','<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>','إعادة فتح المهام'],['bulkTasks(\'del\')','<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m4-6v6"/>','حذف المهام'],['selAllTasks()','<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>','تحديد الكل'],['selTasks.clear()','<path d="M18 6 6 18M6 6l12 12"/>','إلغاء التحديد']];
