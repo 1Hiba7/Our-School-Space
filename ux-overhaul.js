@@ -78,7 +78,7 @@ function initShell(){
   const close=()=>{menu.hidden=true;fab.setAttribute('aria-expanded','false');fab.classList.remove('is-open')};
   fab.addEventListener('click',()=>{const opening=menu.hidden;menu.hidden=!opening;fab.setAttribute('aria-expanded',String(opening));fab.classList.toggle('is-open',opening)});
   menu.querySelector('[data-create="task"]').addEventListener('click',()=>{close();if(typeof window.openTask==='function')window.openTask()});
-  menu.querySelector('[data-create="note"]').addEventListener('click',()=>{close();if(!window.user||!window.user()){if(typeof window.openProfile==='function')window.openProfile();return}showCreateNoteDialog()});
+  menu.querySelector('[data-create="note"]').addEventListener('click',()=>{close();if(!window.user||!window.user()){if(typeof window.openProfile==='function')window.openProfile();return}window.showMasahatunaCreateNoteDialog()});
   document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!fab.contains(e.target))close()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  }
@@ -311,4 +311,5 @@ function wrapRender(){if(typeof window.render!=='function'||window.render.__note
 function boot(){wrapGo();wrapRender();watch()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 window.getMasahatunaNotesForSearch=()=>notes.map(n=>({...n}));
+window.showMasahatunaCreateNoteDialog=showCreateNoteDialog;
 })();
