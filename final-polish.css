@@ -109,3 +109,30 @@
 }
 /* The brand toggle uses a real panel-chevron glyph, never the fallback home icon. */
 .ux-brand-collapse svg{width:19px;height:19px}
+
+/* Sidebar scrolling correction: keep the desktop sidebar vertical and scroll it as one column. */
+@media (min-width:901px){
+ .ux-sidebar{
+  top:var(--ux-topbar,68px)!important;
+  bottom:0!important;
+  height:auto!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent;
+ }
+ .ux-sidebar::-webkit-scrollbar{width:6px}
+ .ux-sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+ .ux-sidebar .ux-side-brand{position:static!important;flex:0 0 auto}
+ .ux-sidebar #mainNav{
+  flex:0 0 auto!important;
+  min-height:auto!important;
+  overflow:visible!important;
+ }
+ .ux-sidebar .ux-side-bottom{
+  flex:0 0 auto!important;
+  margin-top:10px!important;
+ }
+}
