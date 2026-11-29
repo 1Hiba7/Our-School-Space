@@ -624,3 +624,16 @@ body{font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--paper);color
 .ux-settings-card[hidden],.ux-settings-categories[hidden],.ux-settings-back[hidden]{display:none!important}
 @media(max-width:600px){.ux-settings-categories{grid-template-columns:1fr;gap:9px}.ux-settings-category{min-height:84px;padding:12px}.ux-side-brand{justify-content:flex-start}}
 @media(hover:none){.ux-sidebar.collapsed .ux-brand-collapse{opacity:1;background:transparent;border-color:transparent;box-shadow:none}.ux-sidebar.collapsed .ux-side-brand img{opacity:1}}
+
+/* Sidebar nested navigation: keep sub-sections directly beneath their parent. */
+.ux-sidebar .ux-nav-parent{position:relative;padding-inline-end:38px!important}
+.ux-sidebar .ux-nav-chevron{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;transition:transform .18s ease;color:var(--muted)}
+.ux-sidebar .ux-nav-parent.submenu-open .ux-nav-chevron{color:var(--accent)}
+.ux-sidebar .ux-schedule-subnav,.ux-sidebar .ux-settings-subnav{display:flex;flex-direction:column;gap:3px;margin:0 14px 7px 4px;padding:5px 10px 7px 0;border-right:2px solid color-mix(in srgb,var(--accent) 35%,var(--line));}
+.ux-sidebar .ux-schedule-subnav[hidden],.ux-sidebar .ux-settings-subnav[hidden]{display:none!important}
+.ux-sidebar .ux-schedule-subnav button,.ux-sidebar .ux-settings-subnav button{width:100%;min-height:34px;padding:6px 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);text-align:right;font-size:.88rem;font-weight:600;white-space:normal}
+.ux-sidebar .ux-schedule-subnav button:hover,.ux-sidebar .ux-settings-subnav button:hover,.ux-sidebar .ux-schedule-subnav button.active{background:var(--sky);color:var(--accent2)}
+.ux-sidebar .ux-settings-subnav{margin-top:-3px}
+.ux-sidebar.collapsed .ux-schedule-subnav,.ux-sidebar.collapsed .ux-settings-subnav{display:none!important}
+@media(max-width:900px){.ux-sidebar .ux-schedule-subnav,.ux-sidebar .ux-settings-subnav{margin-inline:12px 4px}}
+@media(prefers-reduced-motion:reduce){.ux-sidebar .ux-nav-chevron{transition:none}}
