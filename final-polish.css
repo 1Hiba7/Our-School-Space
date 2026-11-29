@@ -67,17 +67,12 @@
 .ux-reorder-list button:disabled{opacity:.35;cursor:not-allowed}
 .ux-reorder-section[hidden]{display:none!important}
 .section-search-toggle{display:none!important}
-#activityFilter.hidden,#bookFilters.hidden,#taskSearchWrap.hidden,#infoBar.hidden{display:grid!important}
-#activityFilter,#bookFilters,#taskSearchWrap,#infoBar{margin:12px 0;grid-template-columns:minmax(220px,1fr) repeat(4,minmax(110px,auto));gap:9px;align-items:center;padding:12px}
 #taskSearchWrap input{width:100%}
 @media(min-width:901px){
  .ux-notes-toolbar{grid-template-columns:minmax(380px,1fr) auto auto!important}
- #activityFilter .pf-q,#bookFilters .pf-q,#infoBar .pf-q{min-width:280px}
 }
 @media(max-width:900px){
  .ux-notes-toolbar{grid-template-columns:minmax(0,1fr) auto auto!important}
- #activityFilter,#bookFilters,#taskSearchWrap,#infoBar{grid-template-columns:1fr 1fr;gap:8px}
- #activityFilter .pf-q,#bookFilters .pf-q,#infoBar .pf-q,#taskSearchWrap input{grid-column:1/-1}
  .ux-more-menu{max-height:min(65vh,520px)}
 }
 @media(max-width:520px){
@@ -112,17 +107,5 @@
  #uxCreateFab{right:calc(var(--ux-sidebar,244px) + 22px)!important}
  .ux-create-menu{right:calc(var(--ux-sidebar,244px) + 28px)!important}
 }
-/* Sidebar schedule submenu, visually nested under its parent. */
-.ux-sidebar #mainNav .ux-nav-parent{position:relative;padding-inline-start:34px!important}
-.ux-sidebar #mainNav .ux-nav-chevron{position:absolute;left:12px;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--muted);transition:transform .16s ease}
-.ux-sidebar #mainNav .ux-nav-chevron svg{width:16px;height:16px}
-.ux-sidebar #mainNav .ux-schedule-subnav{display:grid;gap:3px;margin:0 8px 6px 22px;padding:4px 10px 5px 0;border-right:1px solid var(--line)}
-.ux-sidebar #mainNav .ux-schedule-subnav[hidden]{display:none!important}
-.ux-sidebar #mainNav .ux-schedule-subnav button{min-height:34px!important;padding:6px 12px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--muted)!important;font:inherit;font-size:.88rem!important;font-weight:550!important;text-align:right;justify-content:flex-start}
-.ux-sidebar #mainNav .ux-schedule-subnav button:hover,.ux-sidebar #mainNav .ux-schedule-subnav button.active{background:color-mix(in srgb,var(--accent) 11%,var(--card))!important;color:var(--accent2)!important}
-.ux-sidebar.collapsed #mainNav .ux-nav-parent{padding-inline:5px!important}
-.ux-sidebar.collapsed #mainNav .ux-nav-chevron{display:none}
-.ux-sidebar.collapsed #mainNav .ux-schedule-subnav{position:fixed;right:84px;top:calc(var(--ux-topbar) + 112px);z-index:190;width:150px;margin:0;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 30px #0003}
-@media(max-width:900px){.ux-sidebar #mainNav .ux-schedule-subnav{display:none!important}}
 /* The brand toggle uses a real panel-chevron glyph, never the fallback home icon. */
 .ux-brand-collapse svg{width:19px;height:19px}
