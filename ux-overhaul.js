@@ -228,7 +228,7 @@ const plain=html=>{const d=document.createElement('div');d.innerHTML=html||'';re
 const stamp=v=>v?new Intl.DateTimeFormat('ar',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v)):'—';
 function stop(){if(notesUnsub){try{notesUnsub()}catch(e){}}notesUnsub=null;notesUid=null;notes=[];activeNote=null;editing=false;clearTimeout(saveTimer)}
 function sorted(){return notes.slice().sort((a,b)=>(Number(!!b.pinned)-Number(!!a.pinned))||(sortMode==='created'?(b.createdAt||0)-(a.createdAt||0):(b.updatedAt||0)-(a.updatedAt||0)))}
-function visible(){return sorted().filter(n=>(!notesCategory||n.category===notesCategory)&&(!notesQuery||(n.title+' '+plain(n.body)+' '+(n.category||'')).toLowerCase().includes(notesQuery.toLowerCase()))}
+function visible(){return sorted().filter(n=>(!notesCategory||n.category===notesCategory)&&(!notesQuery||(n.title+' '+plain(n.body)+' '+(n.category||'')).toLowerCase().includes(notesQuery.toLowerCase())))}
 function start(){
  const uid=owner(),root=$('#notesApp');if(!root)return;
  if(!uid){stop();root.innerHTML='<div class="empty">الملاحظات الشخصية تتطلب تسجيل الدخول، وهي غير متاحة في وضع الزائرة.<br><button class="btn primary" onclick="showAuth(\'login\')">تسجيل الدخول</button></div>';return}
