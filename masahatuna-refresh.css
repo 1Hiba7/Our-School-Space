@@ -637,3 +637,17 @@ body{font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--paper);color
 .ux-sidebar.collapsed .ux-schedule-subnav,.ux-sidebar.collapsed .ux-settings-subnav{display:none!important}
 @media(max-width:900px){.ux-sidebar .ux-schedule-subnav,.ux-sidebar .ux-settings-subnav{margin-inline:12px 4px}}
 @media(prefers-reduced-motion:reduce){.ux-sidebar .ux-nav-chevron{transition:none}}
+
+/* Stability fixes: natural sidebar flow and usable scrolling */
+.ux-sidebar{overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;min-height:0}
+.ux-sidebar #mainNav{flex:1 0 auto;min-height:min-content;overflow:visible!important}
+.ux-sidebar .ux-side-bottom{flex:0 0 auto;margin-top:10px}
+.ux-sidebar .ux-schedule-subnav,.ux-sidebar .ux-settings-subnav{position:static!important;inset:auto!important;z-index:auto!important;width:auto!important;height:auto!important;max-height:none!important;flex:0 0 auto;overflow:visible!important}
+.ux-sidebar .ux-nav-parent{flex:0 0 auto}
+.ux-sidebar .ux-side-brand{flex:0 0 auto;position:sticky;top:-18px;z-index:2;background:var(--card)}
+#uxCreateNoteForm textarea{min-height:150px;resize:vertical}
+#calcHist{max-height:300px;min-height:72px;overflow-y:auto;padding:10px;border:1px solid var(--line);border-radius:12px;display:grid;gap:6px}
+#calcHist>div{padding:9px 12px;border-radius:9px;background:var(--sky);cursor:pointer;font-variant-numeric:tabular-nums}
+#calcHist>div:hover{background:color-mix(in srgb,var(--accent) 16%,var(--sky))}
+@media(min-width:1001px){#settingsBox{width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr))!important;justify-content:stretch}#settingsBox>section{min-width:0}}
+@media(max-width:1000px){#settingsBox{grid-template-columns:minmax(0,1fr)!important}}
