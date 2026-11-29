@@ -31,10 +31,7 @@ function polishNav(){
  if(nav&&!nav.dataset.finalSync){nav.dataset.finalSync='1';new MutationObserver(sync).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']})}
 }
 function polishCreate(){
- // Remove any legacy create-task action; the single FAB menu is the only entry point.
- $$('button[onclick*="openTask"],button[onclick*="openTaskModal"],a[onclick*="openTask"]').forEach(b=>{
-  if(!b.closest('#uxCreateMenu')&&!b.closest('#uxCreateFab'))b.remove();
- });
+ // Keep task actions in their original sections; the floating menu is an additional shortcut.
  const menu=$('#uxCreateMenu'),fab=$('#uxCreateFab');
  if(menu&&!menu.dataset.finalPolish){
   menu.dataset.finalPolish='1';
