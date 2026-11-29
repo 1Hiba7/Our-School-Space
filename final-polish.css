@@ -169,3 +169,8 @@
  #taskList .sel-bar.ux-floating-selection{bottom:calc(72px + env(safe-area-inset-bottom))!important;gap:5px!important;padding:6px 8px!important}
  #taskList .sel-bar.ux-floating-selection button{width:34px;height:34px;min-width:34px}
 }
+
+#settingsBox>.ux-settings-categories,#settingsBox>.ux-settings-back{grid-column:1/-1!important}
+#settingsBox>.ux-settings-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start}
+#settingsBox>.ux-settings-categories .ux-settings-category{width:100%;min-height:104px}
+.ux-accessibility-extra{margin-top:14px}
