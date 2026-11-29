@@ -153,7 +153,7 @@ function runSearch(q){if(!layer)return;const box=layer.querySelector('.ux-search
  if(scope==='الأنشطة')found=found.filter(x=>x.section==='activities');
  if(scope==='التقويم')found=found.filter(x=>x.section==='calendar');
  if(scope==='الكتب')found=found.filter(x=>x.section==='books');
- if(scope==='ملاحظاتي'){const ns=Array.isArray(window.notes)?window.notes:[];found=ns.filter(n=>norm([n.title,n.body,n.category].join(' ')).includes(q)).map(n=>({id:n.id,title:n.title||'ملاحظة بلا عنوان',desc:String(n.body||'').replace(/<[^>]*>/g,'').slice(0,110),type:'ملاحظاتي',section:'notes'}))}
+ if(scope==='ملاحظاتي'){const ns=typeof window.getMasahatunaNotesForSearch==='function'?window.getMasahatunaNotesForSearch():[];found=ns.filter(n=>norm([n.title,n.body,n.category].join(' ')).includes(q)).map(n=>({id:n.id,title:n.title||'ملاحظة بلا عنوان',desc:String(n.body||'').replace(/<[^>]*>/g,'').slice(0,110),type:'ملاحظاتي',section:'notes'}))}
  if(!found.length){box.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';return}
  box.innerHTML=found.slice(0,35).map((x,i)=>'<button type="button" class="ux-search-result" data-result="'+i+'"><span><strong>'+escHtml(x.title)+'</strong><small>'+escHtml(x.type)+' · '+escHtml(x.desc.slice(0,110))+'</small></span><span aria-hidden="true">←</span></button>').join('');
  box.querySelectorAll('[data-result]').forEach(b=>b.addEventListener('click',()=>{const x=found[+b.dataset.result];layer.remove();window.go(x.section);if(x.section==='tasks'&&x.id){setTimeout(()=>{const el=document.querySelector('[data-task-id="'+x.id+'"]');el?.scrollIntoView({behavior:'smooth',block:'center'})},100)}}));
