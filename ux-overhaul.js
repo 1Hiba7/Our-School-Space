@@ -31,46 +31,7 @@ function initShell(){
  const settings=nav.querySelector('[data-nav="settings"]'),admin=nav.querySelector('[data-nav="admin"]');
  const bottom=document.createElement('div');bottom.className='ux-side-bottom';
  Array.from(nav.querySelectorAll('[data-nav]')).forEach(b=>labelize(b,b.dataset.nav));
- // Expandable schedule submenu: the parent opens the schedule; child links select its view.
- const scheduleButton=nav.querySelector('[data-nav="schedule"]');
- if(scheduleButton&&!nav.querySelector('.ux-schedule-subnav')){
-  scheduleButton.classList.add('ux-nav-parent');
-  const arrow=document.createElement('span');arrow.className='ux-nav-chevron';arrow.innerHTML=svg('chevron-down');arrow.setAttribute('aria-hidden','true');scheduleButton.append(arrow);
-  const sub=document.createElement('div');sub.className='ux-schedule-subnav';sub.hidden=true;sub.setAttribute('role','group');sub.setAttribute('aria-label','أقسام الجدول');
-  [['day','اليوم'],['week','الأسبوع'],['month','الشهر']].forEach(([mode,title])=>{
-   const child=document.createElement('button');child.type='button';child.dataset.scheduleMode=mode;child.textContent=title;
-   child.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof window.go==='function')window.go('schedule');if(typeof window.setScheduleMode==='function')window.setScheduleMode(mode);sub.querySelectorAll('button').forEach(x=>{const on=x===child;x.classList.toggle('active',on);x.setAttribute('aria-current',on?'page':'false')})});
-   sub.append(child);
-  });
-  const syncSub=()=>{const open=!sub.hidden;scheduleButton.classList.toggle('submenu-open',open);scheduleButton.setAttribute('aria-expanded',String(open));arrow.innerHTML=svg(open?'chevron-up':'chevron-down')};
-  scheduleButton.addEventListener('click',()=>{sub.hidden=!sub.hidden;syncSub()});
-  nav.querySelectorAll('[data-nav]:not([data-nav="schedule"])').forEach(b=>b.addEventListener('click',()=>{sub.hidden=true;syncSub()}));
-  scheduleButton.insertAdjacentElement('afterend',sub);syncSub();
-  const syncScheduleMode=mode=>sub.querySelectorAll('[data-schedule-mode]').forEach(x=>{const on=x.dataset.scheduleMode===mode;x.classList.toggle('active',on);x.setAttribute('aria-current',on?'page':'false')});
-  const activeMode=()=>{const active=document.querySelector('#swDay.active,#swWeek.active,#swMonth.active');return active?.id==='swWeek'?'week':active?.id==='swMonth'?'month':'day'};
-  syncScheduleMode(activeMode());
-  if(typeof window.setScheduleMode==='function'&&!window.__uxScheduleModeWrapped){
-   const originalSetScheduleMode=window.setScheduleMode;
-   window.setScheduleMode=function(mode){const result=originalSetScheduleMode.apply(this,arguments);syncScheduleMode(mode);return result};
-   window.__uxScheduleModeWrapped=true;
-  }
- }
- // Settings submenu stays attached to the Settings item in the sidebar footer.
- let settingsSubnav=null;
- if(settings&&!bottom.querySelector('.ux-settings-subnav')){
-  settings.classList.add('ux-nav-parent');
-  const arrow=document.createElement('span');arrow.className='ux-nav-chevron';arrow.innerHTML=svg('chevron-down');arrow.setAttribute('aria-hidden','true');settings.append(arrow);
-  settingsSubnav=document.createElement('div');settingsSubnav.className='ux-settings-subnav';settingsSubnav.hidden=true;settingsSubnav.setAttribute('role','group');settingsSubnav.setAttribute('aria-label','فئات الإعدادات');
-  [['الإشعارات والأصوات',0],['المظهر وسهولة القراءة',1],['التطبيق',2],['ترتيب الأقسام',3]].forEach(([title,index])=>{
-   const child=document.createElement('button');child.type='button';child.textContent=title;child.dataset.settingsCategory=String(index);
-   child.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof window.go==='function')window.go('settings');setTimeout(()=>{const categories=document.querySelectorAll('#settingsBox .ux-settings-category');if(categories[index])categories[index].click()},60)});
-   settingsSubnav.append(child);
-  });
-  const syncSettings=()=>{const open=!settingsSubnav.hidden;settings.classList.toggle('submenu-open',open);settings.setAttribute('aria-expanded',String(open));arrow.innerHTML=svg(open?'chevron-up':'chevron-down')};
-  settings.addEventListener('click',()=>{settingsSubnav.hidden=!settingsSubnav.hidden;syncSettings()});
-  nav.querySelectorAll('[data-nav]:not([data-nav="settings"])').forEach(b=>b.addEventListener('click',()=>{settingsSubnav.hidden=true;syncSettings()}));
-  syncSettings();
- }
+ // Sidebar contains primary destinations only; schedule views stay inside the Schedule page.
  if(settings){bottom.append(settings);if(settingsSubnav)settings.insertAdjacentElement('afterend',settingsSubnav)}if(admin)bottom.append(admin);
  aside.append(nav,bottom);
  const collapse=brand.querySelector('.ux-brand-collapse');const syncCollapse=()=>{const closed=aside.classList.contains('collapsed');collapse.setAttribute('aria-label',closed?'توسيع الشريط':'طي الشريط');collapse.title=closed?'توسيع الشريط':'طي الشريط';collapse.innerHTML=svg(closed?'panel-left-open':'panel-left-close')};collapse.addEventListener('click',()=>{aside.classList.toggle('collapsed');app.classList.toggle('ux-collapsed',aside.classList.contains('collapsed'));syncCollapse();try{localStorage.setItem('masahatuna-sidebar-collapsed',aside.classList.contains('collapsed')?'1':'0')}catch(e){}});
@@ -275,8 +236,7 @@ function start(){
 function renderApp(){
  const root=$('#notesApp');if(!root)return;
  const cats=[...new Set(notes.map(n=>n.category).filter(Boolean))];
- root.innerHTML='<div class="ux-notes-toolbar"><input id="uxNoteSearch" type="search" placeholder="ابحثي في ملاحظاتك"><select id="uxNoteSort" aria-label="ترتيب الملاحظات"><option value="updated">آخر تعديل</option><option value="created">الأحدث إنشاءً</option></select><button type="button" class="btn primary" id="uxNewNote">＋ ملاحظة جديدة</button></div><div class="ux-notes-workspace"><section class="ux-notes-board"><div class="ux-notes-categories" id="uxNoteCategories"></div><div class="ux-notes-grid" id="uxNoteList"></div></section><section class="ux-note-detail" id="uxNoteEditor" aria-label="تفاصيل الملاحظة"></section></div>';
- $('#uxNoteSearch').value=notesQuery;$('#uxNoteSearch').addEventListener('input',e=>{notesQuery=e.target.value;renderList()});
+ root.innerHTML='<div class="ux-notes-toolbar"><select id="uxNoteSort" aria-label="ترتيب الملاحظات"><option value="updated">آخر تعديل</option><option value="created">الأحدث إنشاءً</option></select><button type="button" class="btn primary" id="uxNewNote">＋ ملاحظة جديدة</button></div><div class="ux-notes-workspace"><section class="ux-notes-board"><div class="ux-notes-categories" id="uxNoteCategories"></div><div class="ux-notes-grid" id="uxNoteList"></div></section><section class="ux-note-detail" id="uxNoteEditor" aria-label="تفاصيل الملاحظة"></section></div>';
  $('#uxNoteSort').value=sortMode;$('#uxNoteSort').addEventListener('change',e=>{sortMode=e.target.value;renderList()});
  $('#uxNewNote').addEventListener('click',showCreateNoteDialog);
  renderList();
