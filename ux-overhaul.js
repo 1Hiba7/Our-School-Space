@@ -179,12 +179,12 @@ function installSettings(){
   const renderOrder=()=>{
    const list=reorder.querySelector('#uxSectionOrderList');if(!list||!nav)return;
    const ids=Array.from(nav.querySelectorAll(':scope > [data-nav]')).map(b=>b.dataset.nav);
-   list.innerHTML=ids.map((id,i)=>'<li draggable="true" data-order-id="'+id+'"><span class="ux-reorder-grip" aria-hidden="true">⠿</span><span>'+((paths[id])||id)+'</span><button type="button" data-up aria-label="تحريك لأعلى" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-down aria-label="تحريك لأسفل" '+(i===ids.length-1?'disabled':'')+'>↓</button></li>').join('');
-   let drag=null;
+   list.innerHTML=ids.map((id,i)=>'<li data-order-id="'+id+'"><button type="button" class="ux-reorder-grip" aria-label="اسحبي لإعادة ترتيب '+((paths[id])||id)+'">⠿</button><span>'+((paths[id])||id)+'</span><button type="button" data-up aria-label="تحريك لأعلى" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-down aria-label="تحريك لأسفل" '+(i===ids.length-1?'disabled':'')+'>↓</button></li>').join('');
    list.querySelectorAll('[data-order-id]').forEach(li=>{
-    li.addEventListener('dragstart',()=>{drag=li.dataset.orderId;li.classList.add('dragging')});
-    li.addEventListener('dragend',()=>{li.classList.remove('dragging');drag=null;saveOrder()});
-    li.addEventListener('dragover',e=>{e.preventDefault();if(!drag||drag===li.dataset.orderId)return;const all=Array.from(list.children),from=all.findIndex(x=>x.dataset.orderId===drag),to=all.indexOf(li);if(from<to)li.after(all[from]);else li.before(all[from])});
+    const grip=li.querySelector('.ux-reorder-grip');let pointer=null;
+    grip.addEventListener('pointerdown',e=>{e.preventDefault();pointer=e.pointerId;grip.setPointerCapture(pointer);li.classList.add('dragging')});
+    grip.addEventListener('pointermove',e=>{if(pointer!==e.pointerId)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-order-id]');if(!target||target===li)return;const r=target.getBoundingClientRect();if(e.clientY<r.top+r.height/2)target.before(li);else target.after(li)});
+    const finish=()=>{if(pointer===null)return;pointer=null;li.classList.remove('dragging');saveOrder()};grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',finish);
     li.querySelector('[data-up]').addEventListener('click',()=>move(li.dataset.orderId,-1));
     li.querySelector('[data-down]').addEventListener('click',()=>move(li.dataset.orderId,1));
    });
