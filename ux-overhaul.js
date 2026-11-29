@@ -18,7 +18,7 @@ wrench:'<path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L
 'sliders-horizontal':'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>',
 'map-pin':'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
 search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
-shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>,
+shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
 'panel-left-close':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/>',
 'panel-left-open':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M12 9l3 3-3 3"/>',
 'chevron-down':'<path d="m6 9 6 6 6-6"/>','chevron-up':'<path d="m6 15 6-6 6 6"/>'
@@ -55,7 +55,23 @@ function initShell(){
    window.__uxScheduleModeWrapped=true;
   }
  }
- if(settings)bottom.append(settings);if(admin)bottom.append(admin);
+ // Settings submenu stays attached to the Settings item in the sidebar footer.
+ let settingsSubnav=null;
+ if(settings&&!bottom.querySelector('.ux-settings-subnav')){
+  settings.classList.add('ux-nav-parent');
+  const arrow=document.createElement('span');arrow.className='ux-nav-chevron';arrow.innerHTML=svg('chevron-down');arrow.setAttribute('aria-hidden','true');settings.append(arrow);
+  settingsSubnav=document.createElement('div');settingsSubnav.className='ux-settings-subnav';settingsSubnav.hidden=true;settingsSubnav.setAttribute('role','group');settingsSubnav.setAttribute('aria-label','فئات الإعدادات');
+  [['الإشعارات والأصوات',0],['المظهر وسهولة القراءة',1],['التطبيق',2],['ترتيب الأقسام',3]].forEach(([title,index])=>{
+   const child=document.createElement('button');child.type='button';child.textContent=title;child.dataset.settingsCategory=String(index);
+   child.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(typeof window.go==='function')window.go('settings');setTimeout(()=>{const categories=document.querySelectorAll('#settingsBox .ux-settings-category');if(categories[index])categories[index].click()},60)});
+   settingsSubnav.append(child);
+  });
+  const syncSettings=()=>{const open=!settingsSubnav.hidden;settings.classList.toggle('submenu-open',open);settings.setAttribute('aria-expanded',String(open));arrow.innerHTML=svg(open?'chevron-up':'chevron-down')};
+  settings.addEventListener('click',()=>{settingsSubnav.hidden=!settingsSubnav.hidden;syncSettings()});
+  nav.querySelectorAll('[data-nav]:not([data-nav="settings"])').forEach(b=>b.addEventListener('click',()=>{settingsSubnav.hidden=true;syncSettings()}));
+  syncSettings();
+ }
+ if(settings){bottom.append(settings);if(settingsSubnav)bottom.append(settingsSubnav)}if(admin)bottom.append(admin);
  aside.append(nav,bottom);
  const collapse=brand.querySelector('.ux-brand-collapse');const syncCollapse=()=>{const closed=aside.classList.contains('collapsed');collapse.setAttribute('aria-label',closed?'توسيع الشريط':'طي الشريط');collapse.title=closed?'توسيع الشريط':'طي الشريط';collapse.innerHTML=svg(closed?'panel-left-open':'panel-left-close')};collapse.addEventListener('click',()=>{aside.classList.toggle('collapsed');app.classList.toggle('ux-collapsed',aside.classList.contains('collapsed'));syncCollapse();try{localStorage.setItem('masahatuna-sidebar-collapsed',aside.classList.contains('collapsed')?'1':'0')}catch(e){}});
  head.after(aside);
