@@ -661,3 +661,19 @@ body{font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--paper);color
 /* Loading gate is an actual full-screen interaction shield. */
 .auth-gate{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw;min-height:100dvh;background:var(--paper,#F5F1E8)!important;display:none;align-items:center;justify-content:center;padding:20px;overscroll-behavior:contain}.auth-gate.open{display:flex!important}.auth-gate[data-mode="loading"]{pointer-events:all;cursor:progress}
 .exam-menu,.exam-options-menu,.calendar-menu,[data-exam-menu]{background:var(--card,#FFFCF7)!important;color:var(--ink,#26334A)!important;border:1px solid var(--line,#E6DED2)!important;box-shadow:0 14px 38px rgba(0,0,0,.2)!important;opacity:1!important;backdrop-filter:none!important}.dark .exam-menu,.dark .exam-options-menu,.dark .calendar-menu,.dark [data-exam-menu]{background:#222D3E!important;color:#F1EEE8!important;border-color:#394457!important}
+
+/* Official subject identity */
+.subject-heading{display:flex;align-items:center;gap:10px;margin-top:9px;min-width:0}
+.subject-heading strong{font-size:1.08rem;font-weight:800;overflow-wrap:anywhere}
+.subject-icon{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 11%,var(--card));font-size:20px}
+.exam-more{position:relative;z-index:5}
+.exam-more-menu{position:absolute;z-index:50;top:calc(100% + 8px);inset-inline-end:0;min-width:190px;padding:8px;display:grid;gap:5px;border:1px solid var(--line);border-radius:14px;background:var(--card)!important;color:var(--ink);box-shadow:0 14px 38px rgba(0,0,0,.2);opacity:1!important;backdrop-filter:none!important}
+.exam-more-menu button{background:transparent;color:var(--ink);border:0;border-radius:9px;padding:10px;text-align:right}
+.exam-more-menu button:hover,.exam-more-menu button.active{background:color-mix(in srgb,var(--accent) 12%,var(--card))}
+.dark .exam-more-menu{background:#222D3E!important;color:#F1EEE8;border-color:#394457}
+.dark .exam-more-menu button{color:#F1EEE8}
+.ux-note-card small,.ux-note-detail-head small,.ux-note-status{color:#3F4654!important;font-weight:650}
+.dark .ux-note-card small,.dark .ux-note-detail-head small,.dark .ux-note-status{color:#343B48!important}
+.gp-tbl{table-layout:auto}
+.gp-tbl td:first-child,.gp-tbl th:first-child{min-width:0;width:1%;white-space:nowrap}
+.gp-name{width:auto;min-width:5.5ch;max-width:18ch}
