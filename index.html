@@ -386,7 +386,7 @@ function toast(s){const x=document.getElementById('toast');x.textContent=s;x.cla
 function openModal(html){if(!document.getElementById('modal').classList.contains('open'))playSound('open');document.getElementById('modalContent').innerHTML=html;document.getElementById('modal').classList.add('open');markClamped();if(document.getElementById('pushBox'))refreshPush()}
 function markClamped(){requestAnimationFrame(()=>document.querySelectorAll('.notice-card:not(.open)').forEach(c=>{const t=c.querySelector('.nc-text');if(t&&t.clientHeight>0)c.classList.toggle('long',t.scrollHeight>t.clientHeight+1)}))}
 function closeModal(){const m=document.getElementById('modal');if(m.classList.contains('open'))playSound('close');m.classList.remove('open');delete m.dataset.lock;markClamped()}
-function teacher(s){const raw=({'التربية الإسلامية':'دين','التلاوة والتجويد':'تلاوة','التربية البدنية':'رياضة','الفنون والحرف':'فن','اللغة العربية':'عربي'})[String(s).trim()]||String(s).trim();return subjects.find(x=>x[0]===raw)?.[1]||'—'}
+function teacher(s){const raw=({'التربية الإسلامية':'دين','التلاوة والتجويد':'تلاوة','التربية البدنية':'رياضة','الفنون والحرف':'فن','اللغة العربية':'عربي','الرياضيات':'رياضيات','الفيزياء':'فيزياء','الكيمياء':'كيمياء','العلوم الحياتية':'أحياء','جغرافية فلسطين وتاريخها':'جغرافيا','المهارات الرقمية':'المهارات الرقمية'})[String(s).trim()]||String(s).trim();return subjects.find(x=>x[0]===raw)?.[1]||'—'}
 function dateIso(d){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function weekday(d=new Date()){return new Intl.DateTimeFormat('ar-EG',{weekday:'long'}).format(d)}
 function formatDate(s){return new Intl.DateTimeFormat('ar-EG',{year:'numeric',month:'short',day:'numeric'}).format(new Date(s+'T00:00:00'))}
@@ -922,7 +922,7 @@ setInterval(()=>checkNewNotices(false),30000);
 
 /* ---- الإعدادات ---- */
 const PK=KEY+'-prefs',NTYPES=['دوام','إعلان','واجب','اختبار','عام'];
-let prefs=(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}return{sound:p.sound!==false,notifAll:p.notifAll!==false,types:p.types||{},font:p.font||85,contrast:!!p.contrast,palette:['blue','coral','sage','lavender'].includes(p.palette)?p.palette:'blue'}})();
+let prefs=(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}return{sound:p.sound!==false,notifAll:p.notifAll!==false,types:p.types||{},font:p.font||100,contrast:!!p.contrast,palette:['blue','coral','sage','lavender'].includes(p.palette)?p.palette:'blue'}})();
 function savePrefs(){try{localStorage.setItem(PK,JSON.stringify(prefs))}catch(e){}}
 function typeOn(t){return prefs.notifAll&&prefs.types[t]!==false}
 const PALETTES={
@@ -931,7 +931,7 @@ const PALETTES={
  sage:{label:'الأخضر الهادئ',light:'#668D78',light2:'#4E735F',dark:'#91B69F',dark2:'#B9D5C2'},
  lavender:{label:'اللافندر',light:'#8A72B0',light2:'#705895',dark:'#B39AD8',dark2:'#D0BCEB'}
 };
-function applyPrefs(){document.documentElement.style.fontSize=prefs.font+'%';document.documentElement.classList.toggle('hc',prefs.contrast);const p=PALETTES[prefs.palette]||PALETTES.blue,dark=data.theme==='dark';document.documentElement.style.setProperty('--accent',dark?p.dark:p.light);document.documentElement.style.setProperty('--accent2',dark?p.dark2:p.light2)}
+function applyPrefs(){document.documentElement.style.fontSize=(prefs.font*.85)+'%';document.documentElement.classList.toggle('hc',prefs.contrast);const p=PALETTES[prefs.palette]||PALETTES.blue,dark=data.theme==='dark';document.documentElement.style.setProperty('--accent',dark?p.dark:p.light);document.documentElement.style.setProperty('--accent2',dark?p.dark2:p.light2)}
 function setPalette(name){if(!PALETTES[name])return;prefs.palette=name;savePrefs();applyPrefs()}
 function setPref(k,v){prefs[k]=v;savePrefs();updateBadge()}
 function setTypePref(t,v){prefs.types[t]=v;savePrefs();updateBadge()}
