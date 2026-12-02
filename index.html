@@ -343,7 +343,7 @@ body{letter-spacing:.005em;background:var(--paper)}
 <footer class="footer"><strong>مساحتنا المدرسية</strong><p>مدرسة بنات أبو علي إياد الثانوية - قلقيلية · الصف العاشر - د</p><p>جميع الحقوق محفوظة لـ هبة كتانة / أبو علي إياد / قلقيلية / فلسطين</p><p id="syncState" class="muted"></p></footer>
 </main></div>
 
-<div id="modal" class="modal-bg" onclick="if(event.target===this&&!this.dataset.lock)closeModal()"><div class="modal" id="modalContent"></div></div><div id="toast" class="toast"></div><div id="authGate" class="auth-gate"></div>
+<div id="modal" class="modal-bg" onclick="if(event.target===this&&!this.dataset.lock)closeModal()"><div class="modal" id="modalContent"></div></div><div id="toast" class="toast"></div><div id="authGate" class="auth-gate" aria-live="polite"></div>
 <script>
 const KEY='masahatuna-school-v3';
 /* ===== إعدادات المزامنة (اختيارية) =====
@@ -357,7 +357,26 @@ let cloud=false,db=null,auth=null,ref=null,lastSynced=localStorage.getItem(KEY+'
 let cloudReadyRes;const cloudReady=new Promise(r=>cloudReadyRes=r);
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
 const times=[['8:00 - 8:40','08:00','08:40'],['8:45 - 9:25','08:45','09:25'],['9:30 - 10:10','09:30','10:10'],['10:40 - 11:20','10:40','11:20'],['11:25 - 12:05','11:25','12:05'],['12:10 - 12:50','12:10','12:50'],['12:55 - 1:35','12:55','13:35']];
-const subjects=[['جغرافيا','مس رولا الشلش'],['كيمياء','مس ميساء'],['فيزياء','مس نهى ملحم'],['أحياء','مس وفاء جوراني'],['عربي','مس عبير عويصي'],['اللغة الإنجليزية','مس منار زيد'],['رياضيات','مس هبة الشلش'],['دين','مس لبنى يامين'],['تلاوة','مس لبنى يامين'],['المهارات الرقمية','مس حلا داوود'],['فن','مس سناء نصار'],['رياضة','مس سيرين']];
+const SUBJECTS={
+'اللغة العربية':{keys:['عربي','اللغة العربية'],aliases:[],icon:'📖'},
+'اللغة الإنجليزية':{keys:['اللغة الإنجليزية'],aliases:[],icon:'🔤'},
+'الرياضيات':{keys:['رياضيات','الرياضيات'],aliases:[],icon:'📐'},
+'الفيزياء':{keys:['فيزياء','الفيزياء'],aliases:[],icon:'⚛️'},
+'الكيمياء':{keys:['كيمياء','الكيمياء'],aliases:[],icon:'🧪'},
+'العلوم الحياتية':{keys:['أحياء','الأحياء','علوم حياتية','العلوم الحياتية'],aliases:['الأحياء'],icon:'🧬'},
+'جغرافية فلسطين وتاريخها':{keys:['جغرافيا','الجغرافيا','جغرافية','جغرافية فلسطين وتاريخها'],aliases:['جغرافية'],icon:'🌍'},
+'التربية الإسلامية':{keys:['دين','التربية الدينية','التربية الإسلامية'],aliases:['دين'],icon:'☪️'},
+'التلاوة والتجويد':{keys:['تلاوة','التلاوة والتجويد'],aliases:[],icon:'📗'},
+'المهارات الرقمية':{keys:['المهارات الرقمية','التكنولوجيا'],aliases:['التكنولوجيا'],icon:'💻'},
+'الفنون والحرف':{keys:['فن','الفنون والحرف'],aliases:[],icon:'🎨'},
+'التربية البدنية':{keys:['رياضة','التربية البدنية'],aliases:['الرياضة'],icon:'⚽'}
+};
+const normalizeSubjectKey=v=>String(v||'').normalize('NFKC').replace(/[ـ\u064B-\u065F]/g,'').replace(/^ال(?=.)/,'').replace(/\s+/g,' ').trim().toLowerCase();
+const subjectEntry=v=>Object.entries(SUBJECTS).find(([name,x])=>[name,...x.keys,...x.aliases].some(k=>normalizeSubjectKey(k)===normalizeSubjectKey(v)));
+const subjName=s=>subjectEntry(s)?.[0]||String(s||'').trim();
+const subjectAliases=s=>{const e=subjectEntry(s);return e?[e[0],...e[1].keys,...e[1].aliases]:[String(s||'')]};
+const subjectIcon=s=>subjectEntry(s)?.[1].icon||'📚';
+const subjects=[['جغرافيا','مس رولا الشلش'],['كيمياء','مس ميساء'],['فيزياء','مس نهى ملحم'],['أحياء','مس وفاء جوراني'],['عربي','مس عبير عويصي'],['اللغة الإنجليزية','مس منار زيد'],['رياضيات','مس هبة الشلش'],['دين','مس لبنى يامين'],['تلاوة','مس لبنى يامين'],['المهارات الرقمية','مس حلا داوود'],['فن','مس سناء نصار'],['رياضة','مس سيرين عناية']];
 const baseTables={الأحد:['جغرافيا','فيزياء','عربي','دين','رياضيات','أحياء','اللغة الإنجليزية'],الاثنين:['اللغة الإنجليزية','فيزياء','عربي','أحياء','جغرافيا','رياضيات','تلاوة'],الثلاثاء:['جغرافيا','اللغة الإنجليزية','رياضة','كيمياء','رياضيات','فيزياء','عربي'],الأربعاء:['كيمياء','عربي','اللغة الإنجليزية','فن','جغرافيا','المهارات الرقمية','رياضيات'],الخميس:['جغرافيا','المهارات الرقمية','عربي','دين','اللغة الإنجليزية','رياضيات','']};
 const defaultData={theme:'light',guest:false,managerId:null,profiles:[],
 currentUser:null,supervisorPermissions:{},
@@ -477,7 +496,7 @@ function importNoticeTasks(){if(!user())return openProfile();const have=new Set(
 function openTask(editId=''){if(!user()){openProfile();return}const t=data.tasks.find(x=>x.id===editId)||{};openModal(`<div class="modal-head"><h2>${editId?'تعديل المهمة':'إضافة مهمة'}</h2><button class="icon-btn" onclick="closeModal()">×</button></div><form onsubmit="saveTask(event,'${editId}')" class="grid" style="margin-top:14px"><label class="form-label">العنوان<input id="taskTitle" class="form-control" value="${esc(t.title||'')}" required></label><label class="form-label">المادة<select id="taskSubject" class="form-control">${subjects.map(s=>`<option ${s[0]===t.subject?'selected':''}>${esc(s[0])}</option>`).join('')}</select></label><label class="form-label">الموعد<input id="taskDue" class="form-control" type="date" value="${t.due||dateIso(new Date())}" required></label><label class="form-label">الأولوية<select id="taskPriority" class="form-control"><option ${t.priority==='عالية'?'selected':''}>عالية</option><option ${t.priority==='متوسطة'||!t.priority?'selected':''}>متوسطة</option><option ${t.priority==='منخفضة'?'selected':''}>منخفضة</option></select></label><label><input id="taskDone" type="checkbox" ${t.done?'checked':''}> مكتملة</label><button class="btn primary">حفظ المهمة</button></form>`)}
 function saveTask(e,id){e.preventDefault();const rec={id:id||uid('task'),profileId:data.currentUser,title:document.getElementById('taskTitle').value.trim(),subject:document.getElementById('taskSubject').value,due:document.getElementById('taskDue').value,priority:document.getElementById('taskPriority').value,done:document.getElementById('taskDone').checked};if(id)Object.assign(data.tasks.find(x=>x.id===id),rec);else data.tasks.push(rec);save();closeModal();render();toast('تم حفظ المهمة')}
 function editTask(id){openTask(id)}function toggleTask(id){const t=data.tasks.find(x=>x.id===id);if(t){t.done=!t.done;save();render()}}function deleteTask(id){if(confirm('حذف المهمة؟')){data.tasks=data.tasks.filter(x=>x.id!==id);save();render()}}
-const subjName=s=>({'عربي':'اللغة العربية','دين':'التربية الإسلامية','تلاوة':'التلاوة والتجويد','رياضة':'التربية البدنية','فن':'الفنون والحرف'})[s]||(String(s).startsWith('ال')?s:'ال'+s);
+/* subjName is defined by the central SUBJECTS registry above. */
 const pfs={};
 function pfGet(s){return pfs[s]||(pfs[s]={q:'',s:'',u:'',a:'',b:''})}
 function pfFilter(s,list){const f=pfGet(s),q=normalizeSearchText(f.q);return list.filter(p=>{const names=(p.participants||[]).map(id=>data.profiles.find(x=>x.id===id)?.name||'').join(' ');return(!q||normalizeSearchText([p.title,p.description,p.subject,names].join(' ')).includes(q))&&(!f.s||p.subject===f.s)&&(!f.u||(p.participants||[]).includes(f.u))&&(!f.a||(p.created&&p.created>=f.a))&&(!f.b||(p.created&&p.created<=f.b))})}
@@ -729,8 +748,8 @@ function authError(e){const m={'auth/invalid-credential':'البريد أو كل
 // ----- واجهة الدخول -----
 let authTab='login';
 const gateEl=()=>document.getElementById('authGate');
-function showLoading(){const g=gateEl();g.dataset.mode='loading';g.classList.add('open');g.innerHTML='<div class="auth-card card"><div class="auth-logo">🌷</div><p class="muted">جارٍ التحميل…</p></div>'}
-function hideAuth(){const g=gateEl();g.classList.remove('open');g.dataset.mode=''}
+function showLoading(){const g=gateEl();g.dataset.mode='loading';g.classList.add('open');g.setAttribute('aria-busy','true');g.innerHTML='<div class="auth-card card"><div class="auth-logo">🌷</div><p class="muted">جارٍ التحميل…</p></div>'}
+function hideAuth(){const g=gateEl();g.classList.remove('open');g.dataset.mode='';g.removeAttribute('aria-busy')}
 function showAuth(tab,msg){authTab=tab||'login';const g=gateEl();g.dataset.mode='auth';g.classList.add('open');closeModal();drawAuth(msg||'')}
 function setAuthMsg(t,type='error'){const el=document.getElementById('authMsg');if(el){el.className='auth-msg '+type;el.textContent=t}}
 function drawAuth(msg=''){
@@ -912,13 +931,13 @@ const PALETTES={
  sage:{label:'الأخضر الهادئ',light:'#668D78',light2:'#4E735F',dark:'#91B69F',dark2:'#B9D5C2'},
  lavender:{label:'اللافندر',light:'#8A72B0',light2:'#705895',dark:'#B39AD8',dark2:'#D0BCEB'}
 };
-function applyPrefs(){document.documentElement.style.fontSize=prefs.font+'%';document.documentElement.classList.toggle('hc',prefs.contrast);const p=PALETTES[prefs.palette]||PALETTES.blue,dark=data.theme==='dark';document.documentElement.style.setProperty('--accent',dark?p.dark:p.light);document.documentElement.style.setProperty('--accent2',dark?p.dark2:p.light2)}
-function setPalette(name){if(!PALETTES[name])return;prefs.palette=name;savePrefs();applyPrefs();renderSettings()}
+function applyPrefs(){document.documentElement.style.fontSize=(prefs.font*.85)+'%';document.documentElement.classList.toggle('hc',prefs.contrast);const p=PALETTES[prefs.palette]||PALETTES.blue,dark=data.theme==='dark';document.documentElement.style.setProperty('--accent',dark?p.dark:p.light);document.documentElement.style.setProperty('--accent2',dark?p.dark2:p.light2)}
+function setPalette(name){if(!PALETTES[name])return;prefs.palette=name;savePrefs();applyPrefs()}
 function setPref(k,v){prefs[k]=v;savePrefs();updateBadge()}
 function setTypePref(t,v){prefs.types[t]=v;savePrefs();updateBadge()}
 function setFont(v){prefs.font=+v;savePrefs();applyPrefs();const e=document.getElementById('fontVal');if(e)e.textContent=prefs.font+'%'}
 function setContrast(v){prefs.contrast=v;savePrefs();applyPrefs()}
-function setThemeMode(t){data.theme=t;save();applyTheme();renderSettings()}
+function setThemeMode(t){data.theme=t;save();applyTheme()}
 function renderSettings(){const el=document.getElementById('settingsBox');if(!el)return;
   const sw=(label,on,fn)=>`<label class="set-row"><span>${label}</span><input type="checkbox" ${on?'checked':''} onchange="${fn}" style="width:22px;height:22px"></label>`;
   el.innerHTML=`<section class="card" style="padding:18px"><h2 style="margin-top:0">🔔 الإشعارات والأصوات</h2>
@@ -1014,8 +1033,8 @@ function saveExam(ev,id){ev.preventDefault();if(!can('exams'))return;const e=dat
 function deleteExam(id){if(!can('exams')||!confirm('حذف هذا الامتحان؟'))return;data.events=data.events.filter(x=>x.id!==id);save();renderCalendar();renderExtras();exAdmList()}
 
 /* ---- حاسبة المعدل (من تصميم hiba032 بألوان الموقع) ---- */
-const GK=KEY+'-gpa',GCOLS=[['d1','مذاكرة 1',10],['mid','نصفي',20],['d2','مذاكرة 2',10],['qual','تأهيلي',20],['fin','نهائي',40]];
-const GSUBJ=['التربية الدينية','اللغة العربية','اللغة الإنجليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','الجغرافيا','الفنون والحرف','التربية البدنية','المهارات الرقمية'];
+const GK=KEY+'-gpa',GCOLS=[['d1','يوم أول',10],['mid','نصفي',20],['d2','يوم ثان',10],['qual','التقويم',20],['fin','نهائي',40]];
+const GSUBJ=['التربية الإسلامية','اللغة العربية','اللغة الإنجليزية','الرياضيات','الفيزياء','الكيمياء','العلوم الحياتية','جغرافية فلسطين وتاريخها','الفنون والحرف','التربية البدنية','المهارات الرقمية'];
 function gpTable(n){return{id:uid('gt'),name:n,subjects:GSUBJ.map(x=>({id:uid('gs'),name:x,vals:{}}))}}
 let gp=(()=>{try{const x=JSON.parse(localStorage.getItem(GK));if(x&&x.tables&&x.tables.length)return x}catch(e){}const t=gpTable('جدول المعدل');return{tables:[t],active:t.id,target:''}})();
 const gpSave=()=>{try{localStorage.setItem(GK,JSON.stringify(gp))}catch(e){}},gpCur=()=>gp.tables.find(t=>t.id===gp.active)||gp.tables[0];
