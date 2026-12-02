@@ -46,9 +46,9 @@ function polishNotes(){
  if(list&&!list.dataset.finalEmpty){
   list.dataset.finalEmpty='1';
   const mo=new MutationObserver(()=>{
-   const empty=list.querySelector('.empty');
-   if(empty&&$('#uxNoteSearch')?.value.trim())empty.textContent='لم نعثر على ملاحظات تطابق عبارة البحث. جرّبي كلمة أخرى.';
-   else if(empty)empty.textContent='لا توجد ملاحظات بعد. أنشئي ملاحظتك الأولى.';
+   const empty=list.querySelector('.empty');if(!empty)return;
+   const message=$('#uxNoteSearch')?.value.trim()?'لم نعثر على ملاحظات تطابق عبارة البحث. جرّبي كلمة أخرى.':'لا توجد ملاحظات بعد. أنشئي ملاحظتك الأولى.';
+   if(empty.textContent!==message)empty.textContent=message;
   });
   mo.observe(list,{childList:true,subtree:true});
  }
