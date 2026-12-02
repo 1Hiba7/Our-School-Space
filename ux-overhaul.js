@@ -238,7 +238,7 @@ function start(){
  notesUnsub=db.collection('users').doc(uid).collection('notes').onSnapshot(snap=>{
   notes=snap.docs.map(d=>({id:d.id,...d.data()}));
   if(activeNote&&!notes.some(n=>n.id===activeNote)){activeNote=null;editing=false}
-  if(!notesReady){notesReady=true;renderApp()}else{renderList()}
+  if(!notesReady){notesReady=true;renderApp()}else{renderList(editing)}
  },err=>{root.innerHTML='<div class="notice">'+(err&&err.code==='permission-denied'?'قواعد Firestore لا تسمح بالوصول إلى ملاحظاتك.':'تعذر تحميل الملاحظات. تحققي من الاتصال والصلاحيات.')+'</div>'});
 }
 function renderApp(){
@@ -249,14 +249,14 @@ function renderApp(){
  $('#uxNewNote').addEventListener('click',showCreateNoteDialog);
  renderList();
 }
-function renderList(){
+function renderList(skipEditor){
  const list=$('#uxNoteList');if(!list)return;const arr=visible(),cats=[...new Set(notes.map(n=>n.category).filter(Boolean))];
  const catBox=$('#uxNoteCategories');if(catBox)catBox.innerHTML='<button type="button" data-cat="">الكل</button>'+cats.map(c=>'<button type="button" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'<button type="button" id="uxAddCategory">＋ تصنيف</button>';
  catBox?.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{notesCategory=b.dataset.cat;renderList()}));
  $('#uxAddCategory')?.addEventListener('click',()=>{const c=prompt('اسم التصنيف الجديد');if(!c?.trim())return;const n=notes.find(x=>x.id===activeNote);if(n){n.category=c.trim();saveMeta(n,{category:n.category})}else toast('أنشئي ملاحظة أولاً ثم اختاري تصنيفها.')});
  list.innerHTML=arr.length?arr.map(n=>'<button type="button" class="ux-note-card '+(n.id===activeNote?'active':'')+'" data-note="'+esc(n.id)+'" style="--note-bg:'+safeColor(n.color)+';--note-ink:'+noteInk(n.color)+'"><strong>'+(n.pinned?'◆ ':'')+esc(n.title||'ملاحظة بلا عنوان')+'</strong><span class="ux-note-preview">'+esc(plain(n.body).slice(0,110)||'لا يوجد محتوى بعد')+'</span><small>أُنشئت: '+stamp(n.createdAt)+'</small><small>آخر تعديل: '+stamp(n.updatedAt)+'</small>'+(n.category?'<em>'+esc(n.category)+'</em>':'')+'</button>').join(''):'<div class="empty">لا توجد ملاحظات بعد. أنشئي ملاحظتك الأولى.</div>';
- list.querySelectorAll('[data-note]').forEach(b=>b.addEventListener('click',()=>{flushSave();activeNote=b.dataset.note;editing=false;openDetailRequested=true;renderList();renderEditor()}));
- renderEditor();
+ list.querySelectorAll('[data-note]').forEach(b=>b.addEventListener('click',()=>{flushSave();activeNote=b.dataset.note;editing=false;openDetailRequested=true;renderList();}));
+ if(!skipEditor)renderEditor();
 }
 function safeColor(c){const allowed=['#F5F1E8','#E7F0FF','#D8CBEA','#B7CDBD','#F7D6CC','#FFFFFF'];const value=String(c||'').toUpperCase();return allowed.includes(value)?value:'#FFFFFF'}
 function noteInk(){return '#26334A'}
