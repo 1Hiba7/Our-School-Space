@@ -657,3 +657,7 @@ body{font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--paper);color
 .ux-notes-toolbar{grid-template-columns:minmax(0,1fr) auto!important}
 .ux-sidebar .ux-side-bottom{display:flex!important;flex-direction:column;gap:5px}
 .ux-sidebar .ux-settings-subnav{order:0}
+
+/* Loading gate is an actual full-screen interaction shield. */
+.auth-gate{position:fixed!important;inset:0!important;z-index:2147483000!important;width:100vw;min-height:100dvh;background:var(--paper,#F5F1E8)!important;display:none;align-items:center;justify-content:center;padding:20px;overscroll-behavior:contain}.auth-gate.open{display:flex!important}.auth-gate[data-mode="loading"]{pointer-events:all;cursor:progress}
+.exam-menu,.exam-options-menu,.calendar-menu,[data-exam-menu]{background:var(--card,#FFFCF7)!important;color:var(--ink,#26334A)!important;border:1px solid var(--line,#E6DED2)!important;box-shadow:0 14px 38px rgba(0,0,0,.2)!important;opacity:1!important;backdrop-filter:none!important}.dark .exam-menu,.dark .exam-options-menu,.dark .calendar-menu,.dark [data-exam-menu]{background:#222D3E!important;color:#F1EEE8!important;border-color:#394457!important}
