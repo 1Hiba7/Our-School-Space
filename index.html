@@ -357,7 +357,7 @@ let cloud=false,db=null,auth=null,ref=null,lastSynced=localStorage.getItem(KEY+'
 let cloudReadyRes;const cloudReady=new Promise(r=>cloudReadyRes=r);
 const days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس'];
 const times=[['8:00 - 8:40','08:00','08:40'],['8:45 - 9:25','08:45','09:25'],['9:30 - 10:10','09:30','10:10'],['10:40 - 11:20','10:40','11:20'],['11:25 - 12:05','11:25','12:05'],['12:10 - 12:50','12:10','12:50'],['12:55 - 1:35','12:55','13:35']];
-const subjects=[['جغرافيا','مس رولا الشلش'],['كيمياء','مس ميساء'],['فيزياء','مس نهى ملحم'],['أحياء','مس وفاء جوراني'],['عربي','مس عبير عويصي'],['اللغة الإنجليزية','مس منار زيد'],['رياضيات','مس هبة الشلش'],['دين','مس لبنى يامين'],['تلاوة','مس لبنى يامين'],['المهارات الرقمية','مس حلا داوود'],['فن','مس سناء نصار'],['رياضة','مس سيرين']];
+const subjects=[['جغرافيا','مس رولا الشلش'],['كيمياء','مس ميساء'],['فيزياء','مس نهى ملحم'],['أحياء','مس وفاء جوراني'],['عربي','مس عبير عويصي'],['اللغة الإنجليزية','مس منار زيد'],['رياضيات','مس هبة الشلش'],['دين','مس لبنى يامين'],['تلاوة','مس لبنى يامين'],['المهارات الرقمية','مس حلا داوود'],['فن','مس سناء نصار'],['رياضة','مس سيرين عناية']];
 const baseTables={الأحد:['جغرافيا','فيزياء','عربي','دين','رياضيات','أحياء','اللغة الإنجليزية'],الاثنين:['اللغة الإنجليزية','فيزياء','عربي','أحياء','جغرافيا','رياضيات','تلاوة'],الثلاثاء:['جغرافيا','اللغة الإنجليزية','رياضة','كيمياء','رياضيات','فيزياء','عربي'],الأربعاء:['كيمياء','عربي','اللغة الإنجليزية','فن','جغرافيا','المهارات الرقمية','رياضيات'],الخميس:['جغرافيا','المهارات الرقمية','عربي','دين','اللغة الإنجليزية','رياضيات','']};
 const defaultData={theme:'light',guest:false,managerId:null,profiles:[],
 currentUser:null,supervisorPermissions:{},
@@ -386,7 +386,7 @@ function toast(s){const x=document.getElementById('toast');x.textContent=s;x.cla
 function openModal(html){if(!document.getElementById('modal').classList.contains('open'))playSound('open');document.getElementById('modalContent').innerHTML=html;document.getElementById('modal').classList.add('open');markClamped();if(document.getElementById('pushBox'))refreshPush()}
 function markClamped(){requestAnimationFrame(()=>document.querySelectorAll('.notice-card:not(.open)').forEach(c=>{const t=c.querySelector('.nc-text');if(t&&t.clientHeight>0)c.classList.toggle('long',t.scrollHeight>t.clientHeight+1)}))}
 function closeModal(){const m=document.getElementById('modal');if(m.classList.contains('open'))playSound('close');m.classList.remove('open');delete m.dataset.lock;markClamped()}
-function teacher(s){const raw=({'التربية الإسلامية':'دين','التلاوة والتجويد':'تلاوة','التربية البدنية':'رياضة','الفنون والحرف':'فن','اللغة العربية':'عربي'})[String(s).trim()]||String(s).trim();return subjects.find(x=>x[0]===raw)?.[1]||'—'}
+function teacher(s){const raw=({'التربية الإسلامية':'دين','التلاوة والتجويد':'تلاوة','التربية البدنية':'رياضة','الفنون والحرف':'فن','اللغة العربية':'عربي','الرياضيات':'رياضيات','الفيزياء':'فيزياء','الكيمياء':'كيمياء','العلوم الحياتية':'أحياء','جغرافية فلسطين وتاريخها':'جغرافيا','المهارات الرقمية':'المهارات الرقمية'})[String(s).trim()]||String(s).trim();return subjects.find(x=>x[0]===raw)?.[1]||'—'}
 function dateIso(d){return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}
 function weekday(d=new Date()){return new Intl.DateTimeFormat('ar-EG',{weekday:'long'}).format(d)}
 function formatDate(s){return new Intl.DateTimeFormat('ar-EG',{year:'numeric',month:'short',day:'numeric'}).format(new Date(s+'T00:00:00'))}
@@ -477,7 +477,26 @@ function importNoticeTasks(){if(!user())return openProfile();const have=new Set(
 function openTask(editId=''){if(!user()){openProfile();return}const t=data.tasks.find(x=>x.id===editId)||{};openModal(`<div class="modal-head"><h2>${editId?'تعديل المهمة':'إضافة مهمة'}</h2><button class="icon-btn" onclick="closeModal()">×</button></div><form onsubmit="saveTask(event,'${editId}')" class="grid" style="margin-top:14px"><label class="form-label">العنوان<input id="taskTitle" class="form-control" value="${esc(t.title||'')}" required></label><label class="form-label">المادة<select id="taskSubject" class="form-control">${subjects.map(s=>`<option ${s[0]===t.subject?'selected':''}>${esc(s[0])}</option>`).join('')}</select></label><label class="form-label">الموعد<input id="taskDue" class="form-control" type="date" value="${t.due||dateIso(new Date())}" required></label><label class="form-label">الأولوية<select id="taskPriority" class="form-control"><option ${t.priority==='عالية'?'selected':''}>عالية</option><option ${t.priority==='متوسطة'||!t.priority?'selected':''}>متوسطة</option><option ${t.priority==='منخفضة'?'selected':''}>منخفضة</option></select></label><label><input id="taskDone" type="checkbox" ${t.done?'checked':''}> مكتملة</label><button class="btn primary">حفظ المهمة</button></form>`)}
 function saveTask(e,id){e.preventDefault();const rec={id:id||uid('task'),profileId:data.currentUser,title:document.getElementById('taskTitle').value.trim(),subject:document.getElementById('taskSubject').value,due:document.getElementById('taskDue').value,priority:document.getElementById('taskPriority').value,done:document.getElementById('taskDone').checked};if(id)Object.assign(data.tasks.find(x=>x.id===id),rec);else data.tasks.push(rec);save();closeModal();render();toast('تم حفظ المهمة')}
 function editTask(id){openTask(id)}function toggleTask(id){const t=data.tasks.find(x=>x.id===id);if(t){t.done=!t.done;save();render()}}function deleteTask(id){if(confirm('حذف المهمة؟')){data.tasks=data.tasks.filter(x=>x.id!==id);save();render()}}
-const subjName=s=>({'عربي':'اللغة العربية','دين':'التربية الإسلامية','تلاوة':'التلاوة والتجويد','رياضة':'التربية البدنية','فن':'الفنون والحرف'})[s]||(String(s).startsWith('ال')?s:'ال'+s);
+window.SubjectCatalog=window.SubjectCatalog||(()=>{
+ const items=[
+  {name:'اللغة العربية',aliases:['عربي'],icon:'📖',color:'#F7DED4'},
+  {name:'اللغة الإنجليزية',aliases:[],icon:'🔤',color:'#F6DFD5'},
+  {name:'الرياضيات',aliases:['رياضيات'],icon:'➗',color:'#F7E6C9'},
+  {name:'الفيزياء',aliases:['فيزياء'],icon:'⚛️',color:'#DCE4FA'},
+  {name:'الكيمياء',aliases:['كيمياء'],icon:'🧪',color:'#DDE8F2'},
+  {name:'العلوم الحياتية',aliases:['أحياء','الاحياء','أحياء'],icon:'🧬',color:'#D9E9DD'},
+  {name:'جغرافية فلسطين وتاريخها',aliases:['جغرافية','جغرافيا'],icon:'🌍',color:'#D8CBEA'},
+  {name:'التربية الإسلامية',aliases:['دين','التربية الدينية'],icon:'☪️',color:'#D9E9DD'},
+  {name:'التلاوة والتجويد',aliases:['تلاوة'],icon:'📗',color:'#D9E9DD'},
+  {name:'المهارات الرقمية',aliases:['التكنولوجيا'],icon:'💻',color:'#DCE4FA'},
+  {name:'الفنون والحرف',aliases:['فن'],icon:'🎨',color:'#F2DDED'},
+  {name:'التربية البدنية',aliases:['رياضة'],icon:'🏅',color:'#F7E6C9'}
+ ];
+ const norm=v=>String(v||'').normalize('NFKC').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/[ًٌٍَُِّْـ]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('ar');
+ const byAlias=new Map();items.forEach(x=>[x.name,...x.aliases].forEach(a=>byAlias.set(norm(a),x)));
+ return Object.freeze({items,normalize:norm,resolve:v=>byAlias.get(norm(v))||null,display:v=>byAlias.get(norm(v))?.name||String(v||''),icon:v=>byAlias.get(norm(v))?.icon||'📚',color:v=>byAlias.get(norm(v))?.color||'#E7EAF0',search:v=>{const x=byAlias.get(norm(v));return x?[x.name,...x.aliases]:[String(v||'')]}});
+})();
+const subjName=s=>window.SubjectCatalog.display(s);
 const pfs={};
 function pfGet(s){return pfs[s]||(pfs[s]={q:'',s:'',u:'',a:'',b:''})}
 function pfFilter(s,list){const f=pfGet(s),q=normalizeSearchText(f.q);return list.filter(p=>{const names=(p.participants||[]).map(id=>data.profiles.find(x=>x.id===id)?.name||'').join(' ');return(!q||normalizeSearchText([p.title,p.description,p.subject,names].join(' ')).includes(q))&&(!f.s||p.subject===f.s)&&(!f.u||(p.participants||[]).includes(f.u))&&(!f.a||(p.created&&p.created>=f.a))&&(!f.b||(p.created&&p.created<=f.b))})}
@@ -912,13 +931,14 @@ const PALETTES={
  sage:{label:'الأخضر الهادئ',light:'#668D78',light2:'#4E735F',dark:'#91B69F',dark2:'#B9D5C2'},
  lavender:{label:'اللافندر',light:'#8A72B0',light2:'#705895',dark:'#B39AD8',dark2:'#D0BCEB'}
 };
-function applyPrefs(){document.documentElement.style.fontSize=prefs.font+'%';document.documentElement.classList.toggle('hc',prefs.contrast);const p=PALETTES[prefs.palette]||PALETTES.blue,dark=data.theme==='dark';document.documentElement.style.setProperty('--accent',dark?p.dark:p.light);document.documentElement.style.setProperty('--accent2',dark?p.dark2:p.light2)}
-function setPalette(name){if(!PALETTES[name])return;prefs.palette=name;savePrefs();applyPrefs();renderSettings()}
+function syncSettingsUI(){const dark=data.theme==='dark';document.querySelectorAll('#settingsBox .palette-choice[data-palette]').forEach(b=>{const on=b.dataset.palette===prefs.palette;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});document.querySelectorAll('#settingsBox [data-theme-choice]').forEach(b=>{const on=(b.dataset.themeChoice==='dark')===dark;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))})}
+function applyPrefs(){document.documentElement.style.fontSize=(prefs.font*.85)+'%';document.documentElement.classList.toggle('hc',prefs.contrast);const p=PALETTES[prefs.palette]||PALETTES.blue,dark=data.theme==='dark';document.documentElement.style.setProperty('--accent',dark?p.dark:p.light);document.documentElement.style.setProperty('--accent2',dark?p.dark2:p.light2);syncSettingsUI()}
+function setPalette(name){if(!PALETTES[name])return;prefs.palette=name;savePrefs();applyPrefs()}
 function setPref(k,v){prefs[k]=v;savePrefs();updateBadge()}
 function setTypePref(t,v){prefs.types[t]=v;savePrefs();updateBadge()}
 function setFont(v){prefs.font=+v;savePrefs();applyPrefs();const e=document.getElementById('fontVal');if(e)e.textContent=prefs.font+'%'}
 function setContrast(v){prefs.contrast=v;savePrefs();applyPrefs()}
-function setThemeMode(t){data.theme=t;save();applyTheme();renderSettings()}
+function setThemeMode(t){data.theme=t;save();applyTheme()}
 function renderSettings(){const el=document.getElementById('settingsBox');if(!el)return;
   const sw=(label,on,fn)=>`<label class="set-row"><span>${label}</span><input type="checkbox" ${on?'checked':''} onchange="${fn}" style="width:22px;height:22px"></label>`;
   el.innerHTML=`<section class="card" style="padding:18px"><h2 style="margin-top:0">🔔 الإشعارات والأصوات</h2>
@@ -929,8 +949,8 @@ ${sw('🔊 أصوات الموقع (فتح النوافذ وإغلاقها وا�
 <div class="request-row" style="margin-top:12px"><button class="btn ghost" onclick="playSound('open')">فتح</button><button class="btn ghost" onclick="playSound('close')">إغلاق</button><button class="btn ghost" onclick="playSound('general')">عام</button><button class="btn ghost" onclick="playSound('homework')">واجب</button><button class="btn ghost" onclick="playSound('exam')">اختبار</button></div>
 ${cloud&&('Notification' in window)?'<div id="pushBox" style="margin-top:14px"></div>':''}</section>
 <section class="card" style="padding:18px;margin-top:14px"><h2 style="margin-top:0">🎨 المظهر وسهولة القراءة</h2>
-<div class="set-row"><span>الوضع</span><div class="view-switch"><button class="${data.theme!=='dark'?'active':''}" onclick="setThemeMode('light')">☀️ نهاري</button><button class="${data.theme==='dark'?'active':''}" onclick="setThemeMode('dark')">🌙 ليلي</button></div></div>
-<div class="palette-setting"><div><strong>ألوان الهوية</strong><p class="muted tiny">اختاري اللون التفاعلي الذي تفضلينه، مع بقاء ألوان الهوية الأساسية كما هي.</p></div><div class="palette-options">${Object.entries(PALETTES).map(([key,p])=>'<button type="button" class="palette-choice '+(prefs.palette===key?'active':'')+'" aria-pressed="'+(prefs.palette===key)+'" title="'+p.label+'" onclick="setPalette(\''+key+'\')"><span style="background:'+p.light+'"></span><small>'+p.label+'</small></button>').join('')}</div></div><div class="set-row"><span>حجم الخط <strong id="fontVal">${prefs.font}%</strong></span><input type="range" min="85" max="150" step="5" value="${prefs.font}" oninput="setFont(this.value)" style="min-width:160px"></div>
+<div class="set-row"><span>الوضع</span><div class="view-switch"><button data-theme-choice="light" aria-pressed="${data.theme!=='dark'}" class="${data.theme!=='dark'?'active':''}" onclick="setThemeMode('light')">☀️ نهاري</button><button data-theme-choice="dark" aria-pressed="${data.theme==='dark'}" class="${data.theme==='dark'?'active':''}" onclick="setThemeMode('dark')">🌙 ليلي</button></div></div>
+<div class="palette-setting"><div><strong>ألوان الهوية</strong><p class="muted tiny">اختاري اللون التفاعلي الذي تفضلينه، مع بقاء ألوان الهوية الأساسية كما هي.</p></div><div class="palette-options">${Object.entries(PALETTES).map(([key,p])=>'<button type="button" data-palette="'+key+'" class="palette-choice '+(prefs.palette===key?'active':'')+'" aria-pressed="'+(prefs.palette===key)+'" title="'+p.label+'" onclick="setPalette(\''+key+'\')"><span style="background:'+p.light+'"></span><small>'+p.label+'</small></button>').join('')}</div></div><div class="set-row"><span>حجم الخط <strong id="fontVal">${prefs.font}%</strong></span><input type="range" min="85" max="150" step="5" value="${prefs.font}" oninput="setFont(this.value)" style="min-width:160px"></div>
 ${sw('زيادة التباين',prefs.contrast,"setContrast(this.checked)")}</section>
 <section class="card" style="padding:18px;margin-top:14px"><h2 style="margin-top:0">📲 التطبيق</h2><p class="muted">رقم النسخة: <span class="ltr" style="display:inline-block">${APP_VERSION}</span> · <strong id="setVer">…</strong></p><button class="btn primary" onclick="updateApp(this)">🔄 تحديث التطبيق</button></section>`;
   if(document.getElementById('pushBox'))refreshPush();
@@ -1014,10 +1034,15 @@ function saveExam(ev,id){ev.preventDefault();if(!can('exams'))return;const e=dat
 function deleteExam(id){if(!can('exams')||!confirm('حذف هذا الامتحان؟'))return;data.events=data.events.filter(x=>x.id!==id);save();renderCalendar();renderExtras();exAdmList()}
 
 /* ---- حاسبة المعدل (من تصميم hiba032 بألوان الموقع) ---- */
-const GK=KEY+'-gpa',GCOLS=[['d1','مذاكرة 1',10],['mid','نصفي',20],['d2','مذاكرة 2',10],['qual','تأهيلي',20],['fin','نهائي',40]];
-const GSUBJ=['التربية الدينية','اللغة العربية','اللغة الإنجليزية','الرياضيات','الفيزياء','الكيمياء','الأحياء','الجغرافيا','الفنون والحرف','التربية البدنية','المهارات الرقمية'];
+const GK=KEY+'-gpa',GCOLS=[['d1','يومي أول',10],['mid','نصفي',20],['d2','يومي ثانٍ',10],['qual','التقويم',20],['fin','نهائي',40]],GHALF='معدل نصف الفصل';
+/* معدل نصف الفصل = (يومي أول + النصفي) ÷ 2 — عمود للعرض فقط، لا يدخل في المجموع ولا في المعدل العام */
+function gpHalf(s){const f=(k,m)=>{const v=parseFloat(s.vals[k]);return isNaN(v)?null:Math.min(Math.max(v,0),m)},a=f('d1',10),b=f('mid',20);return a===null&&b===null?null:((a||0)+(b||0))/2}
+const gpFmt=v=>String(+v.toFixed(2)),gpMobile=()=>window.matchMedia&&matchMedia('(max-width:700px)').matches;
+const gpCells=(fn,half)=>GCOLS.map(c=>fn(c)+(c[0]==='mid'?half:'')).join('');
+const GSUBJ=['التربية الإسلامية','اللغة العربية','اللغة الإنجليزية','الرياضيات','الفيزياء','الكيمياء','العلوم الحياتية','جغرافية فلسطين وتاريخها','الفنون والحرف','التربية البدنية','المهارات الرقمية'];
 function gpTable(n){return{id:uid('gt'),name:n,subjects:GSUBJ.map(x=>({id:uid('gs'),name:x,vals:{}}))}}
 let gp=(()=>{try{const x=JSON.parse(localStorage.getItem(GK));if(x&&x.tables&&x.tables.length)return x}catch(e){}const t=gpTable('جدول المعدل');return{tables:[t],active:t.id,target:''}})();
+if(window.matchMedia)matchMedia('(max-width:700px)').addEventListener&&matchMedia('(max-width:700px)').addEventListener('change',()=>{if(document.getElementById('gpaBox')&&typeof renderGpa==='function')renderGpa()});
 const gpSave=()=>{try{localStorage.setItem(GK,JSON.stringify(gp))}catch(e){}},gpCur=()=>gp.tables.find(t=>t.id===gp.active)||gp.tables[0];
 function gpTotal(s){let sum=0,max=0;GCOLS.forEach(([k,,m])=>{max+=m;const v=parseFloat(s.vals[k]);if(!isNaN(v))sum+=Math.min(Math.max(v,0),m)});sum=Math.round(sum*2)/2;return{sum,max,pct:max?sum/max*100:0}}
 const gpAvg=t=>t.subjects.length?t.subjects.reduce((a,s)=>a+gpTotal(s).pct,0)/t.subjects.length:0;
@@ -1025,10 +1050,11 @@ function gpBadge(p){return p>=90?['ممتاز','excellent']:p>=80?['جيد جد�
 function renderGpa(){const el=document.getElementById('gpaBox');if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;const t=gpCur();gp.active=t.id;
   el.innerHTML=`<div class="view-switch fx" style="margin-bottom:12px;max-width:100%;overflow-x:auto">${gp.tables.map(x=>`<button class="${x.id===t.id?'active':''}" onclick="gpSel('${x.id}')">${esc(x.name)}</button>`).join('')}</div>
 <div class="request-row" style="margin-bottom:12px"><button class="btn secondary" onclick="gpAddTable()">＋ جدول جديد</button><button class="btn ghost" onclick="gpRename()">✏️ إعادة تسمية</button><button class="btn ghost" onclick="gpAddSubj()">＋ مادة</button><button class="btn ghost" onclick="gpClear()">↺ تفريغ العلامات</button>${gp.tables.length>1?'<button class="btn danger" onclick="gpDelTable()">🗑 حذف الجدول</button>':''}</div>
-<div class="gp-wrap"><table class="gp-tbl"><thead><tr><th>المادة</th>${GCOLS.map(c=>`<th>${c[1]}</th>`).join('')}<th>المجموع</th><th>النسبة</th><th></th></tr></thead><tbody><tr class="gp-max"><td>العلامة العظمى</td>${GCOLS.map(c=>`<td>${c[2]}</td>`).join('')}<td>100</td><td></td><td></td></tr>${t.subjects.map(s=>`<tr data-s="${s.id}"><td><input class="gp-name" value="${esc(s.name)}" onchange="gpName('${s.id}',this.value)" aria-label="اسم المادة"></td>${GCOLS.map(([k,l,m])=>`<td><input class="gp-in" type="number" inputmode="decimal" step="0.5" min="0" max="${m}" value="${esc(s.vals[k]??'')}" oninput="gpIn('${s.id}','${k}',this,${m})" aria-label="${l}"></td>`).join('')}<td class="gp-tot"></td><td class="gp-pct"></td><td><button class="icon-btn" onclick="gpDel('${s.id}')" aria-label="حذف المادة">×</button></td></tr>`).join('')}</tbody></table></div>
+<div class="gp-wrap"><table class="gp-tbl"><thead><tr><th>المادة</th>${gpCells(c=>`<th>${c[1]}</th>`,`<th class="gp-half-h">${GHALF}</th>`)}<th>المجموع</th><th>النسبة</th><th></th></tr></thead><tbody><tr class="gp-max"><td>العلامة العظمى</td>${gpCells(c=>`<td>${c[2]}</td>`,'<td>15</td>')}<td>100</td><td></td><td></td></tr>${t.subjects.map(s=>`<tr data-s="${s.id}"><td>${gpMobile()?`<textarea class="gp-name" rows="${s.name.length>18?3:s.name.length>10?2:1}" onchange="gpName('${s.id}',this.value.replace(/\\s+/g,' '))" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" aria-label="اسم المادة">${esc(s.name)}</textarea>`:`<input class="gp-name" value="${esc(s.name)}" onchange="gpName('${s.id}',this.value)" aria-label="اسم المادة">`}</td>${gpCells(([k,l,m])=>`<td><input class="gp-in" type="number" inputmode="decimal" step="0.5" min="0" max="${m}" value="${esc(s.vals[k]??'')}" oninput="gpIn('${s.id}','${k}',this,${m})" aria-label="${l}"></td>`,'<td class="gp-half">—</td>')}<td class="gp-tot"></td><td class="gp-pct"></td><td><button class="icon-btn" onclick="gpDel('${s.id}')" aria-label="حذف المادة">×</button></td></tr>`).join('')}</tbody></table></div>
 <div class="gp-sum"><div class="metric card"><span class="eyebrow">المعدل العام</span><strong id="gpAvg">—</strong></div><div class="metric card"><span class="eyebrow">التقدير</span><strong id="gpGrade">—</strong></div><div class="metric card"><span class="eyebrow">هدف المعدل %</span><input id="gpTarget" class="form-control" type="number" min="0" max="100" value="${esc(gp.target??'')}" oninput="gp.target=this.value;gpSave();gpUpdate()" style="margin-top:6px"><small id="gpGoal" class="muted"></small></div></div>
-<p class="muted tiny" style="margin-top:10px">المعدل = متوسط النسب المئوية لكل المواد. علاماتك محفوظة على هذا الجهاز فقط.</p>`;gpUpdate()}
-function gpUpdate(){const t=gpCur();if(!t)return;document.querySelectorAll('#gpaBox tr[data-s]').forEach(r=>{const s=t.subjects.find(x=>x.id===r.dataset.s);if(!s)return;const v=gpTotal(s),b=gpBadge(v.pct),any=GCOLS.some(([k])=>s.vals[k]!==undefined&&s.vals[k]!=='');r.querySelector('.gp-tot').textContent=any?v.sum+' / '+v.max:'—';r.querySelector('.gp-pct').innerHTML=any?`${v.pct.toFixed(1)}% <span class="gb ${b[1]}">${b[0]}</span>`:'—'});
+<p class="muted tiny" style="margin-top:10px">المعدل = متوسط النسب المئوية لكل المواد. علاماتك محفوظة على هذا الجهاز فقط.</p>`;gpFitNames();gpUpdate()}
+function gpFitNames(){document.querySelectorAll('#gpaBox textarea.gp-name').forEach(t=>{for(let i=0;i<4&&t.clientHeight>0&&t.scrollHeight>t.clientHeight+1;i++)t.rows++})}
+function gpUpdate(){const t=gpCur();if(!t)return;document.querySelectorAll('#gpaBox tr[data-s]').forEach(r=>{const s=t.subjects.find(x=>x.id===r.dataset.s);if(!s)return;const v=gpTotal(s),b=gpBadge(v.pct),any=GCOLS.some(([k])=>s.vals[k]!==undefined&&s.vals[k]!=='');r.querySelector('.gp-tot').textContent=any?v.sum+' / '+v.max:'—';const hv=gpHalf(s),hc=r.querySelector('.gp-half');if(hc)hc.textContent=hv===null?'—':gpFmt(hv);r.querySelector('.gp-pct').innerHTML=any?`${v.pct.toFixed(1)}% <span class="gb ${b[1]}">${b[0]}</span>`:'—'});
   const a=gpAvg(t),b=gpBadge(a),any=t.subjects.some(s=>GCOLS.some(([k])=>s.vals[k]!==undefined&&s.vals[k]!==''));
   const A=document.getElementById('gpAvg'),G=document.getElementById('gpGrade'),O=document.getElementById('gpGoal');if(A)A.textContent=any?a.toFixed(2)+'%':'—';if(G)G.innerHTML=any?`<span class="gb ${b[1]}">${b[0]}</span>`:'—';
   const tg=parseFloat(gp.target);if(O)O.textContent=!isNaN(tg)&&any?(a>=tg?'✓ أنتِ فوق الهدف':'ينقصك '+(tg-a).toFixed(2)+'%'):''}
@@ -1099,7 +1125,7 @@ function updAllFades(){document.querySelectorAll('.fx').forEach(updFade)}
 document.getElementById('mainNav').classList.add('fx');
 document.addEventListener('scroll',e=>{if(e.target.classList&&e.target.classList.contains('fx'))updFade(e.target)},true);
 addEventListener('resize',updAllFades);addEventListener('load',updAllFades);setTimeout(updAllFades,300);
-const APP_VERSION='2026-11-06.4';
+const APP_VERSION='2026-12-10.1';
 let newVer=false;async function checkUpdate(){try{const t=await (await fetch('index.html?_='+Date.now(),{cache:'no-store'})).text(),m=t.match(/APP_VERSION='([^']+)'/);newVer=!!(m&&m[1]!==APP_VERSION)}catch(e){}renderInstall()}
 let dip=null;const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 try{localStorage.removeItem('pwa-inst')}catch(x){}

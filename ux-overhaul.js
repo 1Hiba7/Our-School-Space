@@ -78,7 +78,7 @@ function initShell(){
   const close=()=>{menu.hidden=true;fab.setAttribute('aria-expanded','false');fab.classList.remove('is-open')};
   fab.addEventListener('click',()=>{const opening=menu.hidden;menu.hidden=!opening;fab.setAttribute('aria-expanded',String(opening));fab.classList.toggle('is-open',opening)});
   menu.querySelector('[data-create="task"]').addEventListener('click',()=>{close();if(typeof window.openTask==='function')window.openTask()});
-  menu.querySelector('[data-create="note"]').addEventListener('click',()=>{close();if(!window.user||!window.user()){if(typeof window.openProfile==='function')window.openProfile();return}window.showMasahatunaCreateNoteDialog()});
+  menu.querySelector('[data-create="note"]').addEventListener('click',()=>{close();window.showMasahatunaCreateNoteDialog()});
   document.addEventListener('click',e=>{if(!menu.contains(e.target)&&!fab.contains(e.target))close()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  }
@@ -238,7 +238,7 @@ function start(){
  notesUnsub=db.collection('users').doc(uid).collection('notes').onSnapshot(snap=>{
   notes=snap.docs.map(d=>({id:d.id,...d.data()}));
   if(activeNote&&!notes.some(n=>n.id===activeNote)){activeNote=null;editing=false}
-  if(!notesReady){notesReady=true;renderApp()}else{renderList()}
+  if(!notesReady){notesReady=true;renderApp()}else{renderList(editing)}
  },err=>{root.innerHTML='<div class="notice">'+(err&&err.code==='permission-denied'?'قواعد Firestore لا تسمح بالوصول إلى ملاحظاتك.':'تعذر تحميل الملاحظات. تحققي من الاتصال والصلاحيات.')+'</div>'});
 }
 function renderApp(){
@@ -249,14 +249,14 @@ function renderApp(){
  $('#uxNewNote').addEventListener('click',showCreateNoteDialog);
  renderList();
 }
-function renderList(){
+function renderList(skipEditor){
  const list=$('#uxNoteList');if(!list)return;const arr=visible(),cats=[...new Set(notes.map(n=>n.category).filter(Boolean))];
  const catBox=$('#uxNoteCategories');if(catBox)catBox.innerHTML='<button type="button" data-cat="">الكل</button>'+cats.map(c=>'<button type="button" data-cat="'+esc(c)+'">'+esc(c)+'</button>').join('')+'<button type="button" id="uxAddCategory">＋ تصنيف</button>';
  catBox?.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{notesCategory=b.dataset.cat;renderList()}));
  $('#uxAddCategory')?.addEventListener('click',()=>{const c=prompt('اسم التصنيف الجديد');if(!c?.trim())return;const n=notes.find(x=>x.id===activeNote);if(n){n.category=c.trim();saveMeta(n,{category:n.category})}else toast('أنشئي ملاحظة أولاً ثم اختاري تصنيفها.')});
  list.innerHTML=arr.length?arr.map(n=>'<button type="button" class="ux-note-card '+(n.id===activeNote?'active':'')+'" data-note="'+esc(n.id)+'" style="--note-bg:'+safeColor(n.color)+';--note-ink:'+noteInk(n.color)+'"><strong>'+(n.pinned?'◆ ':'')+esc(n.title||'ملاحظة بلا عنوان')+'</strong><span class="ux-note-preview">'+esc(plain(n.body).slice(0,110)||'لا يوجد محتوى بعد')+'</span><small>أُنشئت: '+stamp(n.createdAt)+'</small><small>آخر تعديل: '+stamp(n.updatedAt)+'</small>'+(n.category?'<em>'+esc(n.category)+'</em>':'')+'</button>').join(''):'<div class="empty">لا توجد ملاحظات بعد. أنشئي ملاحظتك الأولى.</div>';
- list.querySelectorAll('[data-note]').forEach(b=>b.addEventListener('click',()=>{flushSave();activeNote=b.dataset.note;editing=false;openDetailRequested=true;renderList();renderEditor()}));
- renderEditor();
+ list.querySelectorAll('[data-note]').forEach(b=>b.addEventListener('click',()=>{flushSave();activeNote=b.dataset.note;editing=false;openDetailRequested=true;renderList();}));
+ if(!skipEditor)renderEditor();
 }
 function safeColor(c){const allowed=['#F5F1E8','#E7F0FF','#D8CBEA','#B7CDBD','#F7D6CC','#FFFFFF'];const value=String(c||'').toUpperCase();return allowed.includes(value)?value:'#FFFFFF'}
 function noteInk(){return '#26334A'}
@@ -296,14 +296,22 @@ async function flushSave(){
 }
 function renderListCardsOnly(){const list=$('#uxNoteList');if(!list)return;const arr=visible();list.innerHTML=arr.map(n=>'<button type="button" class="ux-note-card '+(n.id===activeNote?'active':'')+'" data-note="'+esc(n.id)+'" style="--note-bg:'+safeColor(n.color)+'"><strong>'+esc(n.title||'ملاحظة بلا عنوان')+'</strong><span class="ux-note-preview">'+esc(plain(n.body).slice(0,110))+'</span><small>آخر تعديل: '+stamp(n.updatedAt)+'</small></button>').join('');list.querySelectorAll('[data-note]').forEach(b=>b.onclick=()=>{flushSave();activeNote=b.dataset.note;editing=false;renderList()})}
 async function createNote(initial){
- if(!owner()||owner()!==notesUid)return;const btn=$('#uxNewNote');if(btn)btn.disabled=true;
+ const ownerUid=owner();if(!ownerUid){toast('سجّلي الدخول لإنشاء ملاحظة خاصة.');return false}
+ if(typeof cloud==='undefined'||!cloud||typeof db==='undefined'||!db){toast('تعذر الاتصال الآمن بالمزامنة. لم يتم حفظ الملاحظة.');return false}
+ const btn=$('#uxNewNote');if(btn)btn.disabled=true;
  const id=typeof uid==='function'?uid('note'):('note_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),now=Date.now(),seed=initial||{};
- try{await db.collection('users').doc(notesUid).collection('notes').doc(id).set({ownerUid:notesUid,title:String(seed.title||''),body:String(seed.body||''),category:String(seed.category||''),color:'#FFFFFF',pinned:false,createdAt:now,updatedAt:now});activeNote=id;editing=true;openDetailRequested=true;history=[];historyAt=-1;renderList();return true}
+ try{await db.collection('users').doc(ownerUid).collection('notes').doc(id).set({ownerUid:ownerUid,title:String(seed.title||''),body:String(seed.body||''),category:String(seed.category||''),color:'#FFFFFF',pinned:false,createdAt:now,updatedAt:now});
+  const page=$('#notes'),onNotes=page&&!page.classList.contains('hidden');
+  if(onNotes&&notesUid===ownerUid){activeNote=id;editing=true;openDetailRequested=true;history=[];historyAt=-1;renderList()}else toast('تم حفظ الملاحظة في «ملاحظاتي».');
+  return true}
  catch(e){toast(e&&e.code==='permission-denied'?'قواعد Firestore تمنع إنشاء الملاحظات حالياً.':'تعذر إنشاء الملاحظة.');return false}
  finally{if(btn)btn.disabled=false}
 }
-function showCreateNoteDialog(){
- if(!owner()||owner()!==notesUid){toast('سجّلي الدخول لإنشاء ملاحظة خاصة.');return}
+async function waitForAuth(ms){const t0=Date.now();while(typeof authResolved!=='undefined'&&!authResolved&&Date.now()-t0<ms)await new Promise(r=>setTimeout(r,100))}
+async function showCreateNoteDialog(){
+ await waitForAuth(4000);
+ if(!owner()){toast('سجّلي الدخول لإنشاء ملاحظة خاصة.');if(typeof showAuth==='function')showAuth('login');return}
+ if(typeof cloud==='undefined'||!cloud||typeof db==='undefined'||!db){toast('تعذر الاتصال الآمن بالمزامنة. لا يمكن إنشاء ملاحظة الآن.');return}
  if(typeof openModal!=='function')return toast('تعذر فتح نافذة إنشاء الملاحظة.');
  openModal('<div class="modal-head"><h2>ملاحظة جديدة</h2><button type="button" class="icon-btn" id="uxCancelCreateNote" aria-label="إلغاء">×</button></div><form id="uxCreateNoteForm" class="form-grid" style="margin-top:14px"><label class="full"><span class="form-label">عنوان الملاحظة</span><input class="form-control" name="title" maxlength="100" placeholder="عنوان مختصر (اختياري)"></label><label class="full"><span class="form-label">المحتوى</span><textarea class="form-control" name="body" rows="7" placeholder="اكتبي ملاحظتك هنا..." required></textarea></label><div class="full" style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" id="uxCancelCreateNote2">إلغاء</button><button type="submit" class="btn primary">حفظ الملاحظة</button></div></form>');
  const form=$('#uxCreateNoteForm'),cancel=()=>closeModal();
