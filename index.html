@@ -725,7 +725,7 @@ function arOnly(el){el.value=el.value.replace(/[^\u0621-\u063A\u0641-\u064A\u064
 const EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 async function doSignup(name,ident,pw){
  name=name.split(/\s+/).filter(Boolean).join(' ');if(!AR_NAME.test(name))throw{code:'app/namechars'};if(data.profiles.some(p=>String(p.name).replace(/\s+/g,' ').trim()===name))throw{code:'app/dupname'};if(name.split(' ').length<4||name.split(' ').some(w=>w.length<2))throw{code:'app/name'};const nz=s=>s.replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();if(data.profiles.some(p=>nz(p.name)===nz(name)))throw{code:'app/nametaken'};
- if(cloud&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ident))throw{code:'auth/invalid-email'};
+ if(cloud&&!validEmail(ident))throw{code:'auth/invalid-email'};
  if(pw.length<6)throw{code:'auth/weak-password'};
  if(cloud)await cloudReady;
  const mgr=MANAGER_EMAIL?ident.toLowerCase()===MANAGER_EMAIL.toLowerCase():!data.profiles.some(p=>p.role==='manager');
@@ -751,6 +751,10 @@ const gateEl=()=>document.getElementById('authGate');
 function showLoading(){const g=gateEl();g.dataset.mode='loading';g.classList.add('open');g.innerHTML='<div class="auth-card card"><div class="auth-logo">🌷</div><p class="muted">جارٍ التحميل…</p></div>'}
 function hideAuth(){const g=gateEl();g.classList.remove('open');g.dataset.mode=''}
 function showAuth(tab,msg){authTab=tab||'login';const g=gateEl();g.dataset.mode='auth';g.classList.add('open');closeModal();drawAuth(msg||'')}
+function validEmail(v){v=String(v||'').trim();if(v.length>254||/\s/.test(v)||(v.match(/@/g)||[]).length!==1)return false;const [l,d]=v.split('@');if(!l||l.length>64||l.startsWith('.')||l.endsWith('.')||l.includes('..'))return false;if(!/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+$/.test(l))return false;const parts=d.split('.');if(parts.length<2||d.includes('..'))return false;if(!parts.every(x=>/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(x)))return false;return /^[A-Za-z]{2,}$/.test(parts[parts.length-1])}
+function setFieldErr(t){const i=document.getElementById('aId'),e=document.getElementById('aIdErr');if(!i||!e)return;e.textContent=t||'';if(t){i.setAttribute('aria-invalid','true');i.focus()}else i.removeAttribute('aria-invalid')}
+let authConfirmedFor='';
+function closeAuthConfirm(){const b=document.getElementById('authConfirmBox');if(b)b.hidden=true;const s=document.getElementById('authSubmit');if(s)s.hidden=false}
 function setAuthMsg(t,type='error'){const el=document.getElementById('authMsg');if(el){el.className='auth-msg '+type;el.textContent=t}}
 function drawAuth(msg=''){
  const login=authTab==='login',noMgr=!MANAGER_EMAIL&&!data.profiles.some(p=>p.role==='manager');
@@ -758,10 +762,11 @@ function drawAuth(msg=''){
  <div class="view-switch auth-tabs"><button class="${login?'active':''}" onclick="authTab='login';drawAuth()">تسجيل الدخول</button><button class="${!login?'active':''}" onclick="authTab='signup';drawAuth()">إنشاء حساب</button></div>
  <form onsubmit="submitAuth(event)" class="grid" style="gap:12px" novalidate>
  ${login?'':'<label class="form-label">الاسم الكامل<input id="aName" class="form-control" autocomplete="name" oninput="arOnly(this)" placeholder="الاسم الرباعي بحروف عربية فقط"></label>'}
- <label class="form-label">${cloud?'البريد الإلكتروني':'البريد الإلكتروني أو اسم المستخدم'}<input id="aId" class="form-control ltr" ${cloud?'type="email"':''} autocomplete="username"></label>
+ <label class="form-label">${cloud?'البريد الإلكتروني':'البريد الإلكتروني أو اسم المستخدم'}<input id="aId" class="form-control ltr" ${cloud?'type="email"':''} autocomplete="username" ${cloud?'inputmode="email" autocapitalize="none" spellcheck="false" aria-describedby="aIdErr" oninput="setFieldErr(\'\');authConfirmedFor=\'\';closeAuthConfirm()"':''}></label><div id="aIdErr" class="field-err" role="alert" aria-live="polite"></div>
  <label class="form-label">كلمة المرور<div class="pw-wrap"><input id="aPw" class="form-control ltr" type="password" autocomplete="${login?'current-password':'new-password'}"><button type="button" class="pw-toggle" onclick="togglePw()" aria-label="إظهار كلمة المرور">${EYE}</button></div></label>
  ${!login&&noMgr?'<div class="notice tiny">ℹ️ لا توجد مديرة بعد: الحساب الأول الذي يُنشأ يصبح حساب المديرة.</div>':''}
  <div id="authMsg" class="auth-msg ${msg?'error':''}">${esc(msg)}</div>
+ <div id="authConfirmBox" class="auth-confirm" hidden><p>هل هذا بريدك الإلكتروني؟</p><strong id="authConfirmEmail" class="ltr"></strong><p class="muted tiny">سنرسل رابط التحقق إلى هذا العنوان، ولن تدخلي قبل فتحه.</p><div class="auth-confirm-row"><button type="button" class="btn primary" onclick="authConfirmedFor=document.getElementById('aId').value.trim();submitAuth()">نعم، أرسلي الرابط</button><button type="button" class="btn ghost" onclick="closeAuthConfirm();document.getElementById('aId').focus()">تعديل البريد</button></div></div>
  <button id="authSubmit" class="btn primary">${login?'دخول':'إنشاء الحساب'}</button>
  ${login&&cloud?'<button type="button" class="btn ghost" onclick="forgotPassword(this)">نسيت كلمة المرور؟</button>':''}
  </form><div class="auth-or"><span>أو</span></div>
@@ -770,18 +775,21 @@ function drawAuth(msg=''){
 function togglePw(){const i=document.getElementById('aPw');i.type=i.type==='password'?'text':'password'}
 function continueGuest(){data.guest=true;data.currentUser=null;saveLocal();hideAuth();render();toast('تتصفحين الآن كزائرة')}
 async function submitAuth(e){
- e.preventDefault();if(authBusy)return;
+ if(e&&e.preventDefault)e.preventDefault();if(authBusy)return;
  const login=authTab==='login',id=document.getElementById('aId').value.trim(),pw=document.getElementById('aPw').value,name=login?'':document.getElementById('aName').value.trim();
+ setFieldErr('');
+ if(cloud){if(!id)return setFieldErr('أدخلي بريدك الإلكتروني.');if(!validEmail(id))return setFieldErr('صيغة البريد الإلكتروني غير صحيحة.')}
  if(!id||!pw)return setAuthMsg('أكملي الحقول المطلوبة.');
- authBusy=true;const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='لحظة…';
- try{let r;if(login)await doLogin(id,pw);else{if(!confirm('هل أنتِ متأكدة أن هذا بريدك الإلكتروني وأنه صحيح؟\n\n'+id+'\n\nسنرسل رابط التحقق إليه، ولن تدخلي قبل فتحه.'))throw{code:'app/cancel'};r=await doSignup(name,id,pw)}if(r==='verify'){authTab='login';drawAuth();setAuthMsg('تم إرسال رسالة تحقق إلى '+id+'. افتحيها واضغطي على الرابط لتأكيد أن البريد بريدك، ثم سجّلي الدخول (تفقدي مجلد الرسائل غير المرغوبة أيضًا).','ok');return}hideAuth();render();go('home');toast(login?'أهلًا بعودتك 🌷':'تم إنشاء حسابك بنجاح 🌷')}
- catch(err){console.warn(err);setAuthMsg(authError(err));btn.disabled=false;btn.textContent=login?'دخول':'إنشاء الحساب'}
+ if(!login&&cloud&&authConfirmedFor!==id){document.getElementById('authConfirmEmail').textContent=id;document.getElementById('authConfirmBox').hidden=false;document.getElementById('authSubmit').hidden=true;setAuthMsg('','');return}
+ authConfirmedFor=id;authBusy=true;closeAuthConfirm();const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='لحظة…';
+ try{let r;if(login)await doLogin(id,pw);else{r=await doSignup(name,id,pw)}if(r==='verify'){authTab='login';drawAuth();setAuthMsg('تم إرسال رسالة تحقق إلى '+id+'. افتحيها واضغطي على الرابط لتأكيد أن البريد بريدك، ثم سجّلي الدخول (تفقدي مجلد الرسائل غير المرغوبة أيضًا).','ok');return}hideAuth();render();go('home');toast(login?'أهلًا بعودتك 🌷':'تم إنشاء حسابك بنجاح 🌷')}
+ catch(err){console.warn(err);authConfirmedFor='';closeAuthConfirm();setAuthMsg(authError(err));btn.disabled=false;btn.textContent=login?'دخول':'إنشاء الحساب'}
  finally{authBusy=false}}
 const RESET_MS=90000,RK=KEY+'-reset';
 function resetLeft(){try{return Math.max(0,RESET_MS-(Date.now()-(+localStorage.getItem(RK)||0)))}catch(e){return 0}}
 function tickReset(b,label){if(!b)return;const run=()=>{const l=resetLeft();if(!b.isConnected)return;if(l>0){b.disabled=true;b.textContent='يمكنك الإرسال بعد '+Math.ceil(l/1000)+' ثانية';setTimeout(run,1000)}else{b.disabled=false;b.textContent=label}};run()}
 async function sendReset(em,b,label){try{await auth.sendPasswordResetEmail(em);try{localStorage.setItem(RK,Date.now())}catch(e){}tickReset(b,label);return true}catch(e){if(b)b.disabled=false;throw e}}
-async function forgotPassword(b){const em=(document.getElementById('aId').value||'').trim();if(!em)return setAuthMsg('اكتبي بريدك الإلكتروني أولًا ثم اضغطي «نسيت كلمة المرور».');if(resetLeft()>0)return setAuthMsg('أُرسل الرابط للتو. انتظري '+Math.ceil(resetLeft()/1000)+' ثانية قبل إعادة الإرسال.');if(b)b.disabled=true;try{await sendReset(em,b,'نسيت كلمة المرور؟');setAuthMsg('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك.','ok')}catch(e){setAuthMsg(authError(e))}}
+async function forgotPassword(b){const em=(document.getElementById('aId').value||'').trim();if(!em)return setFieldErr('اكتبي بريدك الإلكتروني أولًا ثم اضغطي «نسيت كلمة المرور».');if(!validEmail(em))return setFieldErr('صيغة البريد الإلكتروني غير صحيحة.');if(resetLeft()>0)return setAuthMsg('أُرسل الرابط للتو. انتظري '+Math.ceil(resetLeft()/1000)+' ثانية قبل إعادة الإرسال.');if(b)b.disabled=true;try{await sendReset(em,b,'نسيت كلمة المرور؟');setAuthMsg('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك.','ok')}catch(e){setAuthMsg(authError(e))}}
 function renderGuestBanner(){const el=document.getElementById('guestBanner');if(!el)return;el.innerHTML=user()?'':`<div class="guest-banner"><span class="guest-message">👀 أنتِ تتصفحين كزائرة — سجّلي الدخول لإضافة مهامك وتسجيل مشاركتك.</span><span class="guest-actions"><button class="btn primary" onclick="showAuth('login')">تسجيل الدخول</button><button class="btn secondary" onclick="showAuth('signup')">إنشاء حساب</button></span></div>`}
 // ----- الحصة الحالية والعدّاد -----
 const toMin=s=>+s.slice(0,2)*60+ +s.slice(3);
@@ -1034,9 +1042,10 @@ function saveExam(ev,id){ev.preventDefault();if(!can('exams'))return;const e=dat
 function deleteExam(id){if(!can('exams')||!confirm('حذف هذا الامتحان؟'))return;data.events=data.events.filter(x=>x.id!==id);save();renderCalendar();renderExtras();exAdmList()}
 
 /* ---- حاسبة المعدل (من تصميم hiba032 بألوان الموقع) ---- */
-const GK=KEY+'-gpa',GCOLS=[['d1','يومي أول',10],['mid','نصفي',20],['d2','يومي ثانٍ',10],['qual','التقويم',20],['fin','نهائي',40]],GHALF='معدل نصف الفصل';
-/* معدل نصف الفصل = (يومي أول + النصفي) ÷ 2 — عمود للعرض فقط، لا يدخل في المجموع ولا في المعدل العام */
-function gpHalf(s){const f=(k,m)=>{const v=parseFloat(s.vals[k]);return isNaN(v)?null:Math.min(Math.max(v,0),m)},a=f('d1',10),b=f('mid',20);return a===null&&b===null?null:((a||0)+(b||0))/2}
+const GK=KEY+'-gpa',GCOLS=[['d1','يومي أول',10],['mid','نصفي',20],['d2','يومي ثانٍ',10],['qual','التقويم',20],['fin','نهائي',40]],GHALF='مجموع نصف الفصل';
+/* مجموع نصف الفصل = يومي أول + النصفي (من 30). لا يُحتسب إلا إذا أُدخلت العلامتان معًا، ولا يدخل في المجموع ولا في المعدل العام */
+function gpHalf(s){const f=(k,m)=>{const x=s.vals[k];if(x===undefined||x===''||x===null)return null;const v=parseFloat(x);return isNaN(v)?null:Math.min(Math.max(v,0),m)},a=f('d1',10),b=f('mid',20);return a===null||b===null?null:a+b}
+const gpHalfAvg=t=>{const v=t.subjects.map(gpHalf).filter(x=>x!==null);return{n:v.length,of:t.subjects.length,avg:v.length?v.reduce((a,x)=>a+x,0)/v.length:null}};
 const gpFmt=v=>String(+v.toFixed(2)),gpMobile=()=>window.matchMedia&&matchMedia('(max-width:700px)').matches;
 const gpCells=(fn,half)=>GCOLS.map(c=>fn(c)+(c[0]==='mid'?half:'')).join('');
 const GSUBJ=['التربية الإسلامية','اللغة العربية','اللغة الإنجليزية','الرياضيات','الفيزياء','الكيمياء','العلوم الحياتية','جغرافية فلسطين وتاريخها','الفنون والحرف','التربية البدنية','المهارات الرقمية'];
@@ -1047,18 +1056,25 @@ const gpSave=()=>{try{localStorage.setItem(GK,JSON.stringify(gp))}catch(e){}},gp
 function gpTotal(s){let sum=0,max=0;GCOLS.forEach(([k,,m])=>{max+=m;const v=parseFloat(s.vals[k]);if(!isNaN(v))sum+=Math.min(Math.max(v,0),m)});sum=Math.round(sum*2)/2;return{sum,max,pct:max?sum/max*100:0}}
 const gpAvg=t=>t.subjects.length?t.subjects.reduce((a,s)=>a+gpTotal(s).pct,0)/t.subjects.length:0;
 function gpBadge(p){return p>=90?['ممتاز','excellent']:p>=80?['جيد جدًا','verygood']:p>=70?['جيد','good']:p>=60?['متوسط','medium']:p>=50?['مقبول','acceptable']:['غير مرضٍ','poor']}
-function renderGpa(){const el=document.getElementById('gpaBox');if(!el)return;if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;const t=gpCur();gp.active=t.id;
+function renderGpa(){const el=document.getElementById('gpaBox');if(!el)return;gpSanitize();if(el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;const t=gpCur();gp.active=t.id;
   el.innerHTML=`<div class="view-switch fx" style="margin-bottom:12px;max-width:100%;overflow-x:auto">${gp.tables.map(x=>`<button class="${x.id===t.id?'active':''}" onclick="gpSel('${x.id}')">${esc(x.name)}</button>`).join('')}</div>
 <div class="request-row" style="margin-bottom:12px"><button class="btn secondary" onclick="gpAddTable()">＋ جدول جديد</button><button class="btn ghost" onclick="gpRename()">✏️ إعادة تسمية</button><button class="btn ghost" onclick="gpAddSubj()">＋ مادة</button><button class="btn ghost" onclick="gpClear()">↺ تفريغ العلامات</button>${gp.tables.length>1?'<button class="btn danger" onclick="gpDelTable()">🗑 حذف الجدول</button>':''}</div>
-<div class="gp-wrap"><table class="gp-tbl"><thead><tr><th>المادة</th>${gpCells(c=>`<th>${c[1]}</th>`,`<th class="gp-half-h">${GHALF}</th>`)}<th>المجموع</th><th>النسبة</th><th></th></tr></thead><tbody><tr class="gp-max"><td>العلامة العظمى</td>${gpCells(c=>`<td>${c[2]}</td>`,'<td>15</td>')}<td>100</td><td></td><td></td></tr>${t.subjects.map(s=>`<tr data-s="${s.id}"><td>${gpMobile()?`<textarea class="gp-name" rows="${s.name.length>18?3:s.name.length>10?2:1}" onchange="gpName('${s.id}',this.value.replace(/\\s+/g,' '))" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" aria-label="اسم المادة">${esc(s.name)}</textarea>`:`<input class="gp-name" value="${esc(s.name)}" onchange="gpName('${s.id}',this.value)" aria-label="اسم المادة">`}</td>${gpCells(([k,l,m])=>`<td><input class="gp-in" type="number" inputmode="decimal" step="0.5" min="0" max="${m}" value="${esc(s.vals[k]??'')}" oninput="gpIn('${s.id}','${k}',this,${m})" aria-label="${l}"></td>`,'<td class="gp-half">—</td>')}<td class="gp-tot"></td><td class="gp-pct"></td><td><button class="icon-btn" onclick="gpDel('${s.id}')" aria-label="حذف المادة">×</button></td></tr>`).join('')}</tbody></table></div>
-<div class="gp-sum"><div class="metric card"><span class="eyebrow">المعدل العام</span><strong id="gpAvg">—</strong></div><div class="metric card"><span class="eyebrow">التقدير</span><strong id="gpGrade">—</strong></div><div class="metric card"><span class="eyebrow">هدف المعدل %</span><input id="gpTarget" class="form-control" type="number" min="0" max="100" value="${esc(gp.target??'')}" oninput="gp.target=this.value;gpSave();gpUpdate()" style="margin-top:6px"><small id="gpGoal" class="muted"></small></div></div>
+<div class="gp-wrap"><table class="gp-tbl"><thead><tr><th>المادة</th>${gpCells(c=>`<th>${c[1]}</th>`,`<th class="gp-half-h">${GHALF}</th>`)}<th>المجموع</th><th>النسبة</th><th></th></tr></thead><tbody><tr class="gp-max"><td>العلامة العظمى</td>${gpCells(c=>`<td>${c[2]}</td>`,'<td>30</td>')}<td>100</td><td></td><td></td></tr>${t.subjects.map(s=>`<tr data-s="${s.id}"><td>${gpMobile()?`<textarea class="gp-name" rows="${s.name.length>18?3:s.name.length>10?2:1}" onchange="gpName('${s.id}',this.value.replace(/\\s+/g,' '))" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}" aria-label="اسم المادة">${esc(s.name)}</textarea>`:`<input class="gp-name" value="${esc(s.name)}" onchange="gpName('${s.id}',this.value)" aria-label="اسم المادة">`}</td>${gpCells(([k,l,m])=>`<td><input class="gp-in" type="text" inputmode="decimal" autocomplete="off" maxlength="5" data-ok="${esc(s.vals[k]??'')}" value="${esc(s.vals[k]??'')}" onbeforeinput="gpBefore(event,this,${m})" oninput="gpIn('${s.id}','${k}',this,${m})" aria-label="${l}"></td>`,'<td class="gp-half">—</td>')}<td class="gp-tot"></td><td class="gp-pct"></td><td><button class="icon-btn" onclick="gpDel('${s.id}')" aria-label="حذف المادة">×</button></td></tr>`).join('')}</tbody></table></div>
+<div id="gpAlert" class="gp-alert" role="alert" aria-live="polite"></div>
+<div class="gp-sum"><div class="metric card"><span class="eyebrow">المعدل العام</span><strong id="gpAvg">—</strong></div><div class="metric card"><span class="eyebrow">معدل نصف الفصل</span><strong id="gpHalfAvg">—</strong><small id="gpHalfNote" class="muted"></small></div><div class="metric card"><span class="eyebrow">التقدير</span><strong id="gpGrade">—</strong></div><div class="metric card"><span class="eyebrow">هدف المعدل %</span><input id="gpTarget" class="form-control" type="number" min="0" max="100" value="${esc(gp.target??'')}" oninput="gp.target=this.value;gpSave();gpUpdate()" style="margin-top:6px"><small id="gpGoal" class="muted"></small></div></div>
 <p class="muted tiny" style="margin-top:10px">المعدل = متوسط النسب المئوية لكل المواد. علاماتك محفوظة على هذا الجهاز فقط.</p>`;gpFitNames();gpUpdate()}
 function gpFitNames(){document.querySelectorAll('#gpaBox textarea.gp-name').forEach(t=>{for(let i=0;i<4&&t.clientHeight>0&&t.scrollHeight>t.clientHeight+1;i++)t.rows++})}
 function gpUpdate(){const t=gpCur();if(!t)return;document.querySelectorAll('#gpaBox tr[data-s]').forEach(r=>{const s=t.subjects.find(x=>x.id===r.dataset.s);if(!s)return;const v=gpTotal(s),b=gpBadge(v.pct),any=GCOLS.some(([k])=>s.vals[k]!==undefined&&s.vals[k]!=='');r.querySelector('.gp-tot').textContent=any?v.sum+' / '+v.max:'—';const hv=gpHalf(s),hc=r.querySelector('.gp-half');if(hc)hc.textContent=hv===null?'—':gpFmt(hv);r.querySelector('.gp-pct').innerHTML=any?`${v.pct.toFixed(1)}% <span class="gb ${b[1]}">${b[0]}</span>`:'—'});
   const a=gpAvg(t),b=gpBadge(a),any=t.subjects.some(s=>GCOLS.some(([k])=>s.vals[k]!==undefined&&s.vals[k]!==''));
+  {const h=gpHalfAvg(t),HA=document.getElementById('gpHalfAvg'),HN=document.getElementById('gpHalfNote');if(HA)HA.textContent=h.avg===null?'—':gpFmt(h.avg)+' / 30';if(HN)HN.textContent=h.n?'المواد المحتسبة: '+h.n+' من '+h.of+' (العلامتان مكتملتان)':'أدخلي «يومي أول» و«النصفي» لمادة واحدة على الأقل'}
   const A=document.getElementById('gpAvg'),G=document.getElementById('gpGrade'),O=document.getElementById('gpGoal');if(A)A.textContent=any?a.toFixed(2)+'%':'—';if(G)G.innerHTML=any?`<span class="gb ${b[1]}">${b[0]}</span>`:'—';
   const tg=parseFloat(gp.target);if(O)O.textContent=!isNaN(tg)&&any?(a>=tg?'✓ أنتِ فوق الهدف':'ينقصك '+(tg-a).toFixed(2)+'%'):''}
-function gpIn(sid,k,inp,m){let v=inp.value;if(v!==''){const n=parseFloat(v);if(n>m){inp.value=m;v=String(m);toast('العلامة العظمى هنا '+m)}else if(n<0){inp.value=0;v='0'}}const s=gpCur().subjects.find(x=>x.id===sid);if(s){s.vals[k]=v;gpSave();gpUpdate()}}
+const gpNorm=v=>String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,،]/g,'.');
+function gpCheck(raw,m){if(raw==='')return'';if(raw.includes('-'))return'لا يمكن إدخال قيمة سالبة.';if(!/^\d*\.?\d*$/.test(raw))return'أدخلي أرقامًا فقط (يُسمح بنقطة عشرية واحدة).';const d=raw.split('.')[1];if(d&&d.length>2)return'يُسمح بمنزلتين عشريتين على الأكثر.';const n=parseFloat(raw);if(!isNaN(n)&&n>m)return'العلامة العظمى هنا '+m+'، لا يمكن إدخال قيمة أكبر.';return''}
+function gpFlag(inp,msg){inp.classList.add('gp-bad');inp.setAttribute('aria-invalid','true');const a=document.getElementById('gpAlert');if(a)a.textContent=msg;toast(msg);clearTimeout(inp._t);inp._t=setTimeout(()=>{inp.classList.remove('gp-bad');inp.removeAttribute('aria-invalid');if(a&&a.textContent===msg)a.textContent=''},2800)}
+function gpBefore(ev,inp,m){const t=ev.inputType||'';if(t.startsWith('delete')||t.startsWith('history'))return;const ins=ev.data!=null?ev.data:(ev.dataTransfer?ev.dataTransfer.getData('text'):'');if(!ins)return;const a=inp.selectionStart,b=inp.selectionEnd,msg=gpCheck(gpNorm(inp.value.slice(0,a)+ins+inp.value.slice(b)),m);if(msg){ev.preventDefault();gpFlag(inp,msg)}}
+function gpIn(sid,k,inp,m){const norm=gpNorm(inp.value),msg=gpCheck(norm,m);if(msg){inp.value=inp.dataset.ok||'';gpFlag(inp,msg);return}if(norm!==inp.value)inp.value=norm;inp.dataset.ok=norm;{const a=document.getElementById('gpAlert');if(a)a.textContent=''}const n=parseFloat(norm),s=gpCur().subjects.find(x=>x.id===sid);if(s){s.vals[k]=isNaN(n)?'':norm.replace(/\.$/,'');gpSave();gpUpdate()}}
+function gpSanitize(){(gp.tables||[]).forEach(t=>(t.subjects||[]).forEach(s=>{s.vals=s.vals||{};GCOLS.forEach(([k,,m])=>{const x=s.vals[k];if(x===undefined)return;const n=gpNorm(x);if(n===''||gpCheck(n,m)||isNaN(parseFloat(n)))delete s.vals[k];else s.vals[k]=n.replace(/\.$/,'')})}))}
 function gpName(sid,v){const s=gpCur().subjects.find(x=>x.id===sid);if(s){s.name=v.trim()||s.name;gpSave()}}
 function gpSel(id){gp.active=id;gpSave();renderGpa()}
 function gpAddTable(){const n=prompt('اسم الجدول الجديد (مثال: الفصل الثاني)','جدول '+(gp.tables.length+1));if(!n)return;const t=gpTable(n.trim());gp.tables.push(t);gp.active=t.id;gpSave();renderGpa()}
@@ -1073,33 +1089,37 @@ let calcDeg=true,calcAns=0,calcHist=[];
 function sciEval(src,deg,ans){let s=src.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt').replace(/\s+/g,'').toLowerCase(),i=0;
   const open=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;if(open>0)s+=')'.repeat(open);
   const ang=x=>deg?x*Math.PI/180:x,inv=x=>deg?x*180/Math.PI:x;
-  const fact=n=>{if(n<0||n!==Math.floor(n)||n>170)throw 0;let r=1;for(let k=2;k<=n;k++)r*=k;return r};
-  const F={sin:x=>Math.sin(ang(x)),cos:x=>Math.cos(ang(x)),tan:x=>Math.tan(ang(x)),asin:x=>inv(Math.asin(x)),acos:x=>inv(Math.acos(x)),atan:x=>inv(Math.atan(x)),ln:Math.log,log:Math.log10,sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp};
+  const E=m=>{throw{sci:m}},clean=r=>Math.abs(r)<1e-14?0:r;
+  const fact=n=>{if(n<0||n!==Math.floor(n)||n>170)E('المضروب (!) معرّف للأعداد الصحيحة غير السالبة حتى 170 فقط');let r=1;for(let k=2;k<=n;k++)r*=k;return r};
+  const F={sin:x=>clean(Math.sin(ang(x))),cos:x=>clean(Math.cos(ang(x))),tan:x=>{const c=clean(Math.cos(ang(x)));if(c===0)E('tan غير معرّفة عند هذه الزاوية');return clean(Math.tan(ang(x)))},
+   asin:x=>{if(x<-1||x>1)E('sin⁻¹ معرّفة للقيم بين -1 و1 فقط');return inv(Math.asin(x))},acos:x=>{if(x<-1||x>1)E('cos⁻¹ معرّفة للقيم بين -1 و1 فقط');return inv(Math.acos(x))},atan:x=>inv(Math.atan(x)),
+   ln:x=>{if(x<=0)E('اللوغاريتم معرّف للأعداد الموجبة فقط');return Math.log(x)},log:x=>{if(x<=0)E('اللوغاريتم معرّف للأعداد الموجبة فقط');return Math.log10(x)},
+   sqrt:x=>{if(x<0)E('الجذر التربيعي لعدد سالب غير معرّف في الأعداد الحقيقية');return Math.sqrt(x)},cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp};
   const peek=()=>s[i];
   function expr(){let v=term();while(peek()==='+'||peek()==='-'){const o=s[i++],r=term();v=o==='+'?v+r:v-r}return v}
-  function term(){let v=unary();for(;;){const c=peek();if(c==='*'){i++;v*=unary()}else if(c==='/'){i++;v/=unary()}else if(c==='('||(c&&/[a-z]/.test(c)))v*=unary();else break}return v}
+  function term(){let v=unary();for(;;){const c=peek();if(c==='*'){i++;v*=unary()}else if(c==='/'){i++;const d=unary();if(d===0)E('لا يمكن القسمة على صفر');v/=d}else if(c==='('||(c&&/[a-z]/.test(c)))v*=unary();else break}return v}
   function unary(){if(peek()==='-'){i++;return -unary()}if(peek()==='+'){i++;return unary()}return power()}
-  function power(){let b=post();if(peek()==='^'){i++;return Math.pow(b,unary())}return b}
+  function power(){let b=post();if(peek()==='^'){i++;const x=unary();if(b===0&&x<0)E('لا يمكن القسمة على صفر');const r=Math.pow(b,x);if(Number.isNaN(r))E('النتيجة غير معرّفة في الأعداد الحقيقية');return r}return b}
   function post(){let v=prim();for(;;){if(peek()==='!'){i++;v=fact(v)}else if(peek()==='%'){i++;v/=100}else break}return v}
   function prim(){const c=peek();if(c==='('){i++;const v=expr();if(peek()!==')')throw 0;i++;return v}
     if(c&&/[0-9.]/.test(c)){const m=/^\d*\.?\d+|^\d+\.?/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])}
     if(c&&/[a-z]/.test(c)){const m=/^[a-z]+/.exec(s.slice(i))[0];i+=m.length;if(m==='pi')return Math.PI;if(m==='e')return Math.E;if(m==='ans')return ans;if(!F[m])throw 0;if(peek()!=='(')throw 0;i++;const v=expr();if(peek()!==')')throw 0;i++;return F[m](v)}
     throw 0}
-  const r=expr();if(i<s.length)throw 0;if(!isFinite(r))throw 0;return r}
+  const r=expr();if(i<s.length)throw 0;if(!isFinite(r))E('الناتج كبير جدًا أو غير معرّف');return r}
 const calcFmt=r=>String(parseFloat(r.toPrecision(12)));
-const CALC_KEYS=[['DEG','mode','fn'],['Ans','Ans','fn'],['(','('],[')',')'],['⌫','back','op'],['sin','sin(','fn'],['cos','cos(','fn'],['tan','tan(','fn'],['ln','ln(','fn'],['log','log(','fn'],['sin⁻¹','asin(','fn'],['cos⁻¹','acos(','fn'],['tan⁻¹','atan(','fn'],['x²','^2','fn'],['xʸ','^','fn'],['√','√(','fn'],['∛','cbrt(','fn'],['π','π','fn'],['e','e','fn'],['n!','!','fn'],['7','7'],['8','8'],['9','9'],['÷','÷','op'],['C','clear','op'],['4','4'],['5','5'],['6','6'],['×','×','op'],['%','%','op'],['1','1'],['2','2'],['3','3'],['−','−','op'],['|x|','abs(','fn'],['0','0'],['.','.'],['×10ˣ','×10^','fn'],['+','+','op'],['=','eq','eq']];
+const CALC_KEYS=[['DEG','mode','fn'],['Ans','Ans','fn'],['(','('],[')',')'],['⌫','back','op'],['sin','sin(','fn'],['cos','cos(','fn'],['tan','tan(','fn'],['ln','ln(','fn'],['log','log(','fn'],['sin⁻¹','asin(','fn'],['cos⁻¹','acos(','fn'],['tan⁻¹','atan(','fn'],['x²','^2','fn'],['xʸ','^','fn'],['√','√(','fn'],['∛','cbrt(','fn'],['π','π','fn'],['e','e','fn'],['n!','!','fn'],['x³','^3','fn'],['x⁻¹','^(-1)','fn'],['10ˣ','10^','fn'],['eˣ','exp(','fn'],['ʸ√x','^(1/','fn'],['7','7'],['8','8'],['9','9'],['÷','÷','op'],['C','clear','op'],['4','4'],['5','5'],['6','6'],['×','×','op'],['%','%','op'],['1','1'],['2','2'],['3','3'],['−','−','op'],['|x|','abs(','fn'],['0','0'],['.','.'],['×10ˣ','×10^','fn'],['+','+','op'],['=','eq','eq']];
 function buildCalc(){const el=document.getElementById('calcBox');if(!el||el.dataset.built)return;el.dataset.built=1;
   el.innerHTML=`<div class="card calc"><input id="calcIn" class="calc-disp" inputmode="none" autocomplete="off" placeholder="0" aria-label="التعبير الحسابي"><div id="calcRes" class="calc-res" aria-live="polite"></div><div class="calc-grid">${CALC_KEYS.map(k=>`<button type="button" class="${k[2]||''}" data-k="${esc(k[1])}">${k[0]}</button>`).join('')}</div><div id="calcHist" class="calc-hist"></div></div>`;
   const inp=document.getElementById('calcIn');
   el.querySelector('.calc-grid').addEventListener('click',e=>{const b=e.target.closest('button');if(b)calcKey(b.dataset.k,b)});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();calcKey('eq')}});inp.addEventListener('input',calcLive)}
-function calcLive(){const inp=document.getElementById('calcIn'),res=document.getElementById('calcRes');if(!inp.value.trim()){res.textContent='';return}try{res.textContent='= '+calcFmt(sciEval(inp.value,calcDeg,calcAns))}catch(e){res.textContent=''}}
+function calcLive(){const inp=document.getElementById('calcIn'),res=document.getElementById('calcRes');res.classList.remove('err');if(!inp.value.trim()){res.textContent='';return}try{res.textContent='= '+calcFmt(sciEval(inp.value,calcDeg,calcAns))}catch(e){res.textContent=(e&&e.sci&&/\)\s*$|[0-9πe!%]\s*$/i.test(inp.value))?e.sci:''}}
 function calcKey(k,btn){const inp=document.getElementById('calcIn'),res=document.getElementById('calcRes');
   if(k==='clear'){inp.value='';res.textContent='';return}
   if(k==='back'){const a=inp.selectionStart,b=inp.selectionEnd;if(a!==b)inp.setRangeText('',a,b,'end');else if(a>0)inp.setRangeText('',a-1,a,'end');calcLive();return}
   if(k==='mode'){calcDeg=!calcDeg;btn.textContent=calcDeg?'DEG':'RAD';calcLive();return}
   if(k==='eq'){if(!inp.value.trim())return;try{const r=sciEval(inp.value,calcDeg,calcAns),t=calcFmt(r);calcHist.unshift([inp.value,t]);calcHist=calcHist.slice(0,20);calcAns=r;inp.value=t;res.textContent='';
-      document.getElementById('calcHist').innerHTML=calcHist.map(h=>`<div onclick="document.getElementById('calcIn').value='${h[1]}';calcLive()">${esc(h[0])} = ${esc(h[1])}</div>`).join('')}catch(e){res.textContent='خطأ في التعبير'}return}
+      document.getElementById('calcHist').innerHTML=calcHist.map(h=>`<div onclick="document.getElementById('calcIn').value='${h[1]}';calcLive()">${esc(h[0])} = ${esc(h[1])}</div>`).join('')}catch(e){res.textContent=(e&&e.sci)||'خطأ في التعبير';res.classList.add('err')}return}
   const t=k==='Ans'?'Ans':k;inp.focus();const a=inp.selectionStart,b=inp.selectionEnd;inp.setRangeText(t,a,b,'end');calcLive()}
 
 /* ---- تبويبات الأدوات + التنقّل ---- */

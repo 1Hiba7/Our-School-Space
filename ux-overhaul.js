@@ -5,6 +5,7 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const icons={home:'house',schedule:'calendar-days',calendar:'calendar-range',tasks:'list-checks',notes:'book-open',activities:'images',info:'megaphone',books:'book-open',family:'users',tools:'wrench',settings:'sliders-horizontal',guide:'map-pin',admin:'shield'};
 const paths={home:'الرئيسية',schedule:'الجدول',calendar:'التقويم',tasks:'المهام',notes:'ملاحظاتي',activities:'أنشطتنا',info:'الإعلانات',books:'الكتب',family:'الأسرة الصفية',tools:'الأدوات',settings:'الإعدادات',guide:'دليل الموقع',admin:'الإدارة'};
+window.__uxPaths=paths;
 function svg(name){const common='width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';const p={
 house:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
 'calendar-days':'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
@@ -140,6 +141,28 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Settings: category navigation, admin directory and accessible toggles */
 (function(){
 const $=s=>document.querySelector(s);
+/* ===== ترتيب الأقسام: أدوات على مستوى الوحدة حتى يُطبَّق الترتيب المحفوظ عند فتح الموقع (لا عند فتح الإعدادات فقط) ===== */
+const nav=document.getElementById('mainNav');
+const navItems=()=>nav?Array.from(nav.querySelectorAll(':scope > [data-nav]')):[];
+if(nav&&!window.__uxDefaultOrder)window.__uxDefaultOrder=navItems().map(b=>b.dataset.nav);
+const originalOrder=window.__uxDefaultOrder||[];
+const label=id=>(window.__uxPaths&&window.__uxPaths[id])||id;
+const curUid=()=>{try{return (typeof auth!=='undefined'&&auth&&auth.currentUser&&auth.currentUser.uid)||''}catch(e){return ''}};
+const accountKey=()=>'masahatuna-section-order-v1-'+(curUid()||'guest');
+const cleanOrder=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&originalOrder.includes(x)).filter((x,i,arr)=>arr.indexOf(x)===i):[];
+const readOrder=()=>{try{return cleanOrder(JSON.parse(localStorage.getItem(accountKey())||'[]'))}catch(e){return[]}};
+const applyOrder=order=>{
+ if(!nav)return;const nodes=new Map(navItems().map(b=>[b.dataset.nav,b]));
+ const ids=[...order.filter(id=>nodes.has(id)),...originalOrder.filter(id=>nodes.has(id)&&!order.includes(id))];
+ ids.forEach(id=>nav.append(nodes.get(id)));
+ const moreMenu=document.querySelector('.ux-more-menu');
+ if(moreMenu){const clones=new Map(Array.from(moreMenu.querySelectorAll('[data-more-nav]')).map(b=>[b.dataset.moreNav,b]));ids.filter(id=>clones.has(id)).forEach(id=>moreMenu.append(clones.get(id)))}
+};
+const prefsDoc=()=>{try{if(typeof cloud!=='undefined'&&cloud&&typeof db!=='undefined'&&db&&curUid())return db.collection('users').doc(curUid()).collection('meta').doc('prefs')}catch(e){}return null};
+const persist=ids=>{try{if(ids&&ids.length)localStorage.setItem(accountKey(),JSON.stringify(ids));else localStorage.removeItem(accountKey())}catch(e){}const d=prefsDoc();if(d)d.set({sectionOrder:ids||[]},{merge:true}).catch(e=>console.warn('section order not synced',e&&e.code))};
+let lastKey='';
+const syncOrder=async()=>{const k=accountKey();if(k===lastKey)return;lastKey=k;applyOrder(readOrder());const d=prefsDoc();if(!d)return;try{const snap=await d.get(),remote=snap.exists?cleanOrder(snap.data().sectionOrder):null;if(remote&&accountKey()===k){try{if(remote.length)localStorage.setItem(k,JSON.stringify(remote));else localStorage.removeItem(k)}catch(e){}applyOrder(remote);if(window.__uxRenderOrder)window.__uxRenderOrder()}}catch(e){console.warn('section order not loaded',e&&e.code)}};
+syncOrder();setInterval(syncOrder,700);
 function installSettings(){
  if(typeof window.renderSettings!=='function'||window.renderSettings.__uxWrapped)return;
  const base=window.renderSettings;
@@ -169,33 +192,25 @@ function installSettings(){
   const back=document.createElement('button');back.type='button';back.className='btn secondary ux-settings-back';back.textContent='→ جميع فئات الإعدادات';back.hidden=true;back.addEventListener('click',showCategories);box.prepend(back);
   function showCategories(){categories.hidden=false;back.hidden=true;cards.forEach(c=>c.hidden=true);extra.hidden=true;reorder.hidden=true}
   function select(i){categories.hidden=true;back.hidden=false;cards.forEach((c,n)=>c.hidden=n!==i);extra.hidden=i!==1;reorder.hidden=i!==3;try{localStorage.setItem('masahatuna-settings-tab',String(i))}catch(e){}}
-  const nav=document.getElementById('mainNav'),moreMenu=document.querySelector('.ux-more-menu');
-  const originalOrder=nav?Array.from(nav.querySelectorAll(':scope > [data-nav]')).map(b=>b.dataset.nav):[];
-  const accountKey=()=>{try{return 'masahatuna-section-order-v1-'+((window.auth&&auth.currentUser&&auth.currentUser.uid)||'guest')}catch(e){return 'masahatuna-section-order-v1-guest'}};
-  const readOrder=()=>{try{const a=JSON.parse(localStorage.getItem(accountKey())||'[]');return Array.isArray(a)?a:[]}catch(e){return []}};
-  const applyOrder=order=>{
-   if(!nav)return;const nodes=new Map(Array.from(nav.querySelectorAll(':scope > [data-nav]')).map(b=>[b.dataset.nav,b]));
-   const ids=[...order.filter(id=>nodes.has(id)),...originalOrder.filter(id=>nodes.has(id)&&!order.includes(id))];
-   ids.forEach(id=>nav.append(nodes.get(id)));
-   if(moreMenu){const clones=new Map(Array.from(moreMenu.querySelectorAll('[data-more-nav]')).map(b=>[b.dataset.moreNav,b]));ids.filter(id=>clones.has(id)).forEach(id=>moreMenu.append(clones.get(id)))}
-  };
   const renderOrder=()=>{
-   const list=reorder.querySelector('#uxSectionOrderList');if(!list||!nav)return;
-   const ids=Array.from(nav.querySelectorAll(':scope > [data-nav]')).map(b=>b.dataset.nav);
-   list.innerHTML=ids.map((id,i)=>'<li data-order-id="'+id+'"><button type="button" class="ux-reorder-grip" aria-label="اسحبي لإعادة ترتيب '+((paths[id])||id)+'">⠿</button><span>'+((paths[id])||id)+'</span><button type="button" data-up aria-label="تحريك لأعلى" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-down aria-label="تحريك لأسفل" '+(i===ids.length-1?'disabled':'')+'>↓</button></li>').join('');
+   const list=document.getElementById('uxSectionOrderList')||reorder.querySelector('#uxSectionOrderList');if(!list||!nav)return;
+   const ids=navItems().filter(b=>!b.classList.contains('hidden')).map(b=>b.dataset.nav);
+   list.innerHTML=ids.map((id,i)=>'<li data-order-id="'+id+'"><button type="button" class="ux-reorder-grip" aria-label="اسحبي لإعادة ترتيب '+label(id)+'">⠿</button><span>'+label(id)+'</span><button type="button" data-up aria-label="تحريك لأعلى" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-down aria-label="تحريك لأسفل" '+(i===ids.length-1?'disabled':'')+'>↓</button></li>').join('');
    list.querySelectorAll('[data-order-id]').forEach(li=>{
     const grip=li.querySelector('.ux-reorder-grip');let pointer=null;
-    grip.addEventListener('pointerdown',e=>{e.preventDefault();pointer=e.pointerId;grip.setPointerCapture(pointer);li.classList.add('dragging')});
-    grip.addEventListener('pointermove',e=>{if(pointer!==e.pointerId)return;const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-order-id]');if(!target||target===li)return;const r=target.getBoundingClientRect();if(e.clientY<r.top+r.height/2)target.before(li);else target.after(li)});
-    const finish=()=>{if(pointer===null)return;pointer=null;li.classList.remove('dragging');saveOrder()};grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',finish);
+    /* المستمعات على document: نقل العنصر في DOM يُفقد التقاط المؤشر، فكان السحب يتوقف بعد أول تبديل ولا يُحفظ */
+    grip.addEventListener('pointerdown',e=>{if(e.button>0||pointer!==null)return;e.preventDefault();pointer=e.pointerId;li.classList.add('dragging');
+     const mv=ev=>{if(ev.pointerId!==pointer)return;ev.preventDefault();if(ev.clientY<70)window.scrollBy(0,-14);else if(ev.clientY>innerHeight-70)window.scrollBy(0,14);const target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#uxSectionOrderList [data-order-id]');if(!target||target===li)return;const r=target.getBoundingClientRect();if(ev.clientY<r.top+r.height/2)target.before(li);else target.after(li)};
+     const up=ev=>{if(ev.pointerId!==pointer)return;pointer=null;document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);li.classList.remove('dragging');saveOrder()};
+     document.addEventListener('pointermove',mv,{passive:false});document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)});
     li.querySelector('[data-up]').addEventListener('click',()=>move(li.dataset.orderId,-1));
     li.querySelector('[data-down]').addEventListener('click',()=>move(li.dataset.orderId,1));
    });
   };
-  const saveOrder=()=>{const ids=Array.from(reorder.querySelectorAll('[data-order-id]')).map(x=>x.dataset.orderId);applyOrder(ids);try{localStorage.setItem(accountKey(),JSON.stringify(ids))}catch(e){}renderOrder()};
-  const move=(id,delta)=>{const ids=Array.from(reorder.querySelectorAll('[data-order-id]')).map(x=>x.dataset.orderId),i=ids.indexOf(id),j=i+delta;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];applyOrder(ids);try{localStorage.setItem(accountKey(),JSON.stringify(ids))}catch(e){}renderOrder()};
-  reorder.querySelector('#uxResetSectionOrder').addEventListener('click',()=>{try{localStorage.removeItem(accountKey())}catch(e){}applyOrder(originalOrder);renderOrder()});
-  applyOrder(readOrder());renderOrder();showCategories();
+  const saveOrder=()=>{const ids=Array.from(reorder.querySelectorAll('[data-order-id]')).map(x=>x.dataset.orderId);applyOrder(ids);persist(ids);renderOrder()};
+  const move=(id,delta)=>{const ids=Array.from(reorder.querySelectorAll('[data-order-id]')).map(x=>x.dataset.orderId),i=ids.indexOf(id),j=i+delta;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];applyOrder(ids);persist(ids);renderOrder()};
+  reorder.querySelector('#uxResetSectionOrder').addEventListener('click',()=>{applyOrder(originalOrder);persist(null);renderOrder()});
+  window.__uxRenderOrder=renderOrder;applyOrder(readOrder());renderOrder();showCategories();
   showCategories();box.dataset.uxCategories='1';
  };
  wrapped.__uxWrapped=true;window.renderSettings=wrapped;
@@ -292,7 +307,7 @@ async function flushSave(){
  clearTimeout(saveTimer);const n=notes.find(x=>x.id===activeNote);if(!n||!editing||!owner()||owner()!==notesUid)return;
  const title=$('#uxNoteTitle'),body=$('#uxNoteBody'),cat=$('#uxNoteCategory');
  if(title)n.title=title.value;if(body)n.body=sanitize(body.innerHTML);if(cat)n.category=cat.value;n.color=safeColor(n.color);n.updatedAt=Date.now();
- try{await db.collection('users').doc(notesUid).collection('notes').doc(n.id).set({ownerUid:notesUid,title:n.title||'',body:n.body||'',category:n.category||'',color:n.color||'#ffffff',pinned:!!n.pinned,createdAt:n.createdAt||Date.now(),updatedAt:n.updatedAt});const st=$('#uxNoteStatus');if(st)st.textContent='تم الحفظ تلقائياً · '+stamp(n.updatedAt);renderListCardsOnly()}catch(e){const st=$('#uxNoteStatus');if(st)st.textContent='تعذر الحفظ؛ تحققي من قواعد Firestore والاتصال.'}
+ try{await db.collection('users').doc(notesUid).collection('notes').doc(n.id).set({ownerUid:notesUid,title:n.title||'',body:n.body||'',category:n.category||'',color:safeColor(n.color),pinned:!!n.pinned,createdAt:n.createdAt||Date.now(),updatedAt:n.updatedAt});const st=$('#uxNoteStatus');if(st)st.textContent='تم الحفظ تلقائياً · '+stamp(n.updatedAt);renderListCardsOnly()}catch(e){const st=$('#uxNoteStatus');if(st)st.textContent='تعذر الحفظ؛ تحققي من قواعد Firestore والاتصال.'}
 }
 function renderListCardsOnly(){const list=$('#uxNoteList');if(!list)return;const arr=visible();list.innerHTML=arr.map(n=>'<button type="button" class="ux-note-card '+(n.id===activeNote?'active':'')+'" data-note="'+esc(n.id)+'" style="--note-bg:'+safeColor(n.color)+'"><strong>'+esc(n.title||'ملاحظة بلا عنوان')+'</strong><span class="ux-note-preview">'+esc(plain(n.body).slice(0,110))+'</span><small>آخر تعديل: '+stamp(n.updatedAt)+'</small></button>').join('');list.querySelectorAll('[data-note]').forEach(b=>b.onclick=()=>{flushSave();activeNote=b.dataset.note;editing=false;renderList()})}
 async function createNote(initial){

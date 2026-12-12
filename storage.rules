@@ -1,0 +1,10 @@
+rules_version = '2';
+// الموقع لا يستخدم Firebase Storage إطلاقًا (الصور والملفات تُخدَّم من ملفات الموقع نفسه).
+// لذلك يُغلق كل شيء، حتى لا يصبح الدلو مفتوحًا بالخطأ.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,285 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================
+    // 1. الهوية والصلاحيات
+    // =========================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // المديرة: بريد مؤكَّد فقط (يُفضَّل لاحقًا استبداله بـ uid أو Custom Claim)
+    function isManager() {
+      return signedIn()
+        && request.auth.token.email == 'hibakittaneh3@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasAcl() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/acl/$(request.auth.uid));
+    }
+
+    function myAcl() {
+      return get(/databases/$(database)/documents/acl/$(request.auth.uid)).data;
+    }
+
+    function hasPerm(p) {
+      return hasAcl()
+        && myAcl().role == 'supervisor'
+        && p in myAcl().get('perms', []);
+    }
+
+    function staff(p) {
+      return isManager() || hasPerm(p);
+    }
+
+    function isTeacher() {
+      return hasAcl() && myAcl().role == 'teacher';
+    }
+
+    // مديرة المدرسة/نائبتها: تُخزَّنان في acl بدور supervisor وsubject = principal أو vice
+    // (الواجهة تسمح لهما بنشر الإشعارات دون قائمة perms)
+    function isHead() {
+      return hasAcl()
+        && myAcl().role == 'supervisor'
+        && myAcl().get('subject', '') in ['principal', 'vice'];
+    }
+
+    function canNotify() {
+      return staff('notifications') || isHead();
+    }
+
+    // =========================================
+    // 2. الأدوار
+    // =========================================
+    // تعديل: التطبيق يقرأ مجموعة acl كاملة لكل مستخدمة مسجّلة (لبناء الأدوار والأسماء).
+    // وثيقة acl فيها role / perms / subject فقط (لا بيانات شخصية)، والكتابة للمديرة وحدها.
+
+    match /acl/{uid} {
+      allow read: if signedIn();
+      allow write: if isManager();
+    }
+
+    // =========================================
+    // 3. الملفات الشخصية (name / grade / section فقط؛ الدور في acl لا هنا،
+    //    فلا تستطيع المستخدمة رفع صلاحياتها بنفسها)
+    // =========================================
+
+    match /profiles/{uid} {
+
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && (request.auth.uid == uid || isManager())
+        && request.resource.data.keys().hasAll(['name', 'needsVerify', 'created'])
+        && request.resource.data.keys().hasOnly([
+          'name', 'grade', 'section', 'needsVerify', 'created'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.needsVerify is bool
+        && (
+          request.resource.data.needsVerify == true
+          || isManager()
+          || request.auth.token.email_verified == true
+        );
+
+      allow update: if signedIn()
+        && (request.auth.uid == uid || isManager())
+        && request.resource.data.keys().hasOnly([
+          'name', 'grade', 'section', 'needsVerify', 'created'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && (isManager() || request.resource.data.created == resource.data.created)
+        && (
+          request.resource.data.needsVerify == resource.data.needsVerify
+          || (
+            request.resource.data.needsVerify == false
+            && request.auth.token.email_verified == true
+          )
+          || isManager()
+        );
+
+      allow delete: if isManager();
+    }
+
+    // =========================================
+    // 4. الملاحظات الشخصية: لصاحبتها فقط (حتى المديرة والمشرفات ممنوعات)
+    // =========================================
+
+    function validNote() {
+      return request.resource.data.keys().hasAll([
+        'ownerUid', 'title', 'body', 'category',
+        'color', 'pinned', 'createdAt', 'updatedAt'
+      ])
+      && request.resource.data.keys().hasOnly([
+        'ownerUid', 'title', 'body', 'category',
+        'color', 'pinned', 'createdAt', 'updatedAt'
+      ])
+      && request.resource.data.ownerUid is string
+      && request.resource.data.title is string
+      && request.resource.data.title.size() <= 140
+      && request.resource.data.body is string
+      && request.resource.data.body.size() <= 300000
+      && request.resource.data.category is string
+      && request.resource.data.category.size() <= 40
+      && request.resource.data.color in [
+        '#F5F1E8', '#E7F0FF', '#D8CBEA', '#B7CDBD', '#F7D6CC', '#FFFFFF'
+      ]
+      && request.resource.data.pinned is bool
+      && request.resource.data.createdAt is int
+      && request.resource.data.updatedAt is int;
+    }
+
+    match /users/{uid}/notes/{noteId} {
+
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && validNote()
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.createdAt > 0
+        && request.resource.data.updatedAt > 0;
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && resource.data.ownerUid == uid
+        && validNote()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt >= resource.data.updatedAt
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['title', 'body', 'category', 'color', 'pinned', 'updatedAt']);
+
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // =========================================
+    // 5. بيانات المستخدمة الأخرى (المهام والإنجاز وترتيب الأقسام...) ما عدا notes
+    // =========================================
+
+    function canReadUserData(uid) {
+      return signedIn()
+        && (request.auth.uid == uid || isManager() || hasPerm('viewStudents'));
+    }
+
+    function canWriteUserData(uid) {
+      return signedIn() && (request.auth.uid == uid || isManager());
+    }
+
+    match /users/{uid} {
+      allow read: if canReadUserData(uid);
+      allow write: if canWriteUserData(uid);
+    }
+
+    match /users/{uid}/{sub}/{doc=**} {
+      allow read: if sub != 'notes' && canReadUserData(uid);
+      allow write: if sub != 'notes' && canWriteUserData(uid);
+    }
+
+    // =========================================
+    // 6. الإعلانات
+    // =========================================
+
+    match /announcements/{id} {
+      allow read: if true;
+
+      allow create: if canNotify()
+        || (
+          isTeacher()
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.subject == myAcl().subject
+        );
+
+      allow update: if canNotify()
+        || (
+          isTeacher()
+          && resource.data.by == request.auth.uid
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.subject == myAcl().subject
+        );
+
+      allow delete: if canNotify()
+        || (isTeacher() && resource.data.by == request.auth.uid);
+    }
+
+    // =========================================
+    // 7. الأنشطة والفعاليات والجدول والمحتوى
+    // =========================================
+
+    match /projects/{id} {
+      allow read: if true;
+      allow write: if staff('activities');
+    }
+
+    // الامتحانات تُخزَّن كأحداث تحمل الحقل exam، وصلاحيتها 'exams' (تعديل: كانت ممنوعة عن المشرفات)
+    match /events/{id} {
+      allow read: if true;
+
+      allow create: if canNotify()
+        || (hasPerm('exams') && request.resource.data.get('exam', null) is string);
+
+      allow update: if canNotify()
+        || (
+          hasPerm('exams')
+          && resource.data.get('exam', null) is string
+          && request.resource.data.get('exam', null) is string
+        );
+
+      allow delete: if canNotify()
+        || (hasPerm('exams') && resource.data.get('exam', null) is string);
+    }
+
+    // الجدول والدوام: صلاحية schedule. الكتب والروابط والأسرة الصفية: صلاحية content
+    // (تعديل: كانت كل وثائق schedule تحتاج 'schedule' فتُرفض كتابة المشرفات المسؤولات عن المحتوى)
+    match /schedule/{doc} {
+      allow read: if true;
+      allow write: if (doc in ['timetables', 'regularTimetables', 'attendance'] && staff('schedule'))
+        || (doc in ['books', 'links', 'family'] && staff('content'));
+    }
+
+    // =========================================
+    // 8. إشعارات الحساب
+    // =========================================
+
+    match /userNotices/{id} {
+      allow read, delete: if signedIn()
+        && (resource.data.userId == request.auth.uid || isManager());
+      allow create: if isManager();
+    }
+
+    // =========================================
+    // 9. أجهزة الإشعارات
+    // =========================================
+
+    match /tokens/{token} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(['uid', 'at'])
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid;
+
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'at'])
+        && request.resource.data.uid == request.auth.uid;
+
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow read: if false;
+    }
+
+    // =========================================
+    // 10. منع كل ما عدا ذلك
+    // =========================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
