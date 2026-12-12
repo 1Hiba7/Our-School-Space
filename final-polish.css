@@ -324,3 +324,16 @@
 
 /* ===== الآلة الحاسبة العلمية: رسالة الخطأ (تظهر بخط أصغر حتى تتسع) ===== */
 .calc-res.err{font-size:1rem;color:var(--danger);font-weight:700;white-space:normal;line-height:1.5;text-align:right}
+
+/* New logo: transparent navy artwork needs a light tile in dark mode */
+.brand-icon,.auth-logo{background:linear-gradient(135deg,#FFFCF6,#E5DCCF)!important;padding:4px}
+.brand-icon img,.auth-logo img{object-fit:contain}
+.guide-logo{background:#FFFCF6;border-radius:28px;padding:10px}
+.dark .guide-logo{background:#FFFCF6}
+#splash img{border-radius:32px}
+@media(prefers-color-scheme:dark){#splash img{background:#FFFCF6;padding:14px}}
+.ux-side-brand img{background:#FFFCF6;border-radius:12px;padding:3px}
+/* Dark-mode logo: use dedicated light-colored artwork, no light tile */
+.dark .brand-icon,.dark .auth-logo{background:linear-gradient(135deg,#1d3f4c,#18353f)!important}
+.dark .guide-logo,.dark .ux-side-brand img{background:transparent}
+@media(prefers-color-scheme:dark){#splash img{background:transparent;padding:0}}

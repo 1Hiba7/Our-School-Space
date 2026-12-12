@@ -95,3 +95,23 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   requestAnimationFrame(()=>{detail.hidden=false;detail.classList.add('desktop-open')});
  });
 })();
+
+/* Swap logo artwork for dark mode */
+(function(){
+  const RE=/^(.*?)Our-School-Space(-mark|2)?(-dark)?\.png(.*)$/;
+  const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):{matches:false};
+  function isDark(img){return document.documentElement.classList.contains('dark')||(!!img.closest('#splash')&&mq.matches)}
+  function fix(img){
+    const src=img.getAttribute('src')||'',m=RE.exec(src);
+    if(!m)return;
+    const want=isDark(img),has=!!m[3];
+    if(want===has)return;
+    const kind=m[2]==='-mark'?'-mark':'';
+    img.setAttribute('src',m[1]+'Our-School-Space'+kind+(want?'-dark':'')+'.png'+m[4]);
+    if(img.closest('#splash')&&want)img.removeAttribute('onerror');
+  }
+  function sweep(){document.querySelectorAll('img').forEach(fix)}
+  sweep();
+  new MutationObserver(sweep).observe(document.documentElement,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+  if(mq.addEventListener)mq.addEventListener('change',sweep);
+})();

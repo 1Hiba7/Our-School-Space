@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('standalone')</script>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#397f9a"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#397f9a"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>مساحتنا المدرسية | عاشر "د"</title>
-<link rel="icon" type="image/png" href="Our-School-Space.png">
+<link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -304,7 +304,7 @@ body{letter-spacing:.005em;background:var(--paper)}
 </script>
 <div class="app">
 <header class="topbar"><div class="topbar-inner">
-<button class="icon-btn menu-btn" onclick="toggleMenu()" aria-label="القائمة">☰</button><div id="navOverlay" class="nav-overlay" onclick="toggleMenu(false)"></div><button class="brand" onclick="go('home')"><span class="brand-icon"><img src="Our-School-Space.png" alt="شعار" onerror="this.replaceWith('🌷')"></span><span><strong>مساحتنا المدرسية</strong><small>عاشر - د · أبو علي إياد · قلقيلية</small></span></button>
+<button class="icon-btn menu-btn" onclick="toggleMenu()" aria-label="القائمة">☰</button><div id="navOverlay" class="nav-overlay" onclick="toggleMenu(false)"></div><button class="brand" onclick="go('home')"><span class="brand-icon"><img src="Our-School-Space-mark.png" alt="شعار" onerror="this.replaceWith('🌷')"></span><span><strong>مساحتنا المدرسية</strong><small>عاشر - د · أبو علي إياد · قلقيلية</small></span></button>
 <nav class="nav" id="mainNav"><button class="active" data-nav="home" onclick="go('home')">الرئيسية</button><button data-nav="schedule" onclick="go('schedule')">الجدول</button><button data-nav="calendar" onclick="go('calendar')">التقويم</button><button data-nav="tasks" onclick="go('tasks')">المهام</button><button data-nav="notes" onclick="go('notes')">ملاحظاتي</button><button data-nav="activities" onclick="go('activities')">أنشطتنا</button><button data-nav="info" onclick="go('info')">الإعلانات</button><button data-nav="books" onclick="go('books')">الكتب</button><button data-nav="family" onclick="go('family')">الأسرة الصفية</button><button data-nav="tools" onclick="go('tools')">الأدوات</button><button data-nav="settings" onclick="go('settings')">الإعدادات</button><button data-nav="guide" onclick="go('guide')">دليل الموقع</button><button data-nav="admin" onclick="go('admin')">الإدارة</button></nav>
 <div class="top-actions"><button class="icon-btn relative" onclick="openNotifications()" aria-label="الإشعارات">🔔<span id="badge" class="badge hidden">0</span></button><button class="icon-btn theme-btn" id="themeBtn" onclick="toggleTheme(event)" aria-label="تبديل الوضع الليلي"><span id="themeIcon">☾</span></button><button class="account-pill" onclick="openProfile()" id="accountName">زائرة</button></div>
 </div></header>
@@ -758,7 +758,7 @@ function closeAuthConfirm(){const b=document.getElementById('authConfirmBox');if
 function setAuthMsg(t,type='error'){const el=document.getElementById('authMsg');if(el){el.className='auth-msg '+type;el.textContent=t}}
 function drawAuth(msg=''){
  const login=authTab==='login',noMgr=!MANAGER_EMAIL&&!data.profiles.some(p=>p.role==='manager');
- gateEl().innerHTML=`<div class="auth-card card fade-in"><div class="auth-logo"><img src="Our-School-Space.png" alt="شعار" onerror="this.replaceWith('🌷')"></div><h1>مساحتنا المدرسية</h1><p class="eyebrow" style="margin:0 0 6px">نتعلّم. نشارك. ننجز.</p><p class="muted" style="margin:0">الصف العاشر - د · مدرسة بنات أبو علي إياد الثانوية</p>
+ gateEl().innerHTML=`<div class="auth-card card fade-in"><div class="auth-logo"><img src="Our-School-Space-mark.png" alt="شعار" onerror="this.replaceWith('🌷')"></div><h1>مساحتنا المدرسية</h1><p class="eyebrow" style="margin:0 0 6px">نتعلّم. نشارك. ننجز.</p><p class="muted" style="margin:0">الصف العاشر - د · مدرسة بنات أبو علي إياد الثانوية</p>
  <div class="view-switch auth-tabs"><button class="${login?'active':''}" onclick="authTab='login';drawAuth()">تسجيل الدخول</button><button class="${!login?'active':''}" onclick="authTab='signup';drawAuth()">إنشاء حساب</button></div>
  <form onsubmit="submitAuth(event)" class="grid" style="gap:12px" novalidate>
  ${login?'':'<label class="form-label">الاسم الكامل<input id="aName" class="form-control" autocomplete="name" oninput="arOnly(this)" placeholder="الاسم الرباعي بحروف عربية فقط"></label>'}

@@ -28,7 +28,7 @@ function labelize(b,id){const t=(b.textContent||paths[id]||id).trim();b.textCont
 function initShell(){
  const nav=$('#mainNav'),head=$('.topbar'),app=$('.app'),main=$('.app>.page');if(!nav||!head||!app||!main||$('#uxSidebar'))return;
  const aside=document.createElement('aside');aside.id='uxSidebar';aside.className='ux-sidebar';aside.setAttribute('aria-label','التنقل الرئيسي');
- const brand=document.createElement('div');brand.className='ux-side-brand';brand.innerHTML='<img src="Our-School-Space.png" alt="شعار مساحتنا المدرسية"><strong>مساحتنا المدرسية</strong><button type="button" class="ux-brand-collapse" aria-label="طي الشريط" title="طي الشريط">'+svg('panel-left-close')+'</button>';aside.append(brand);
+ const brand=document.createElement('div');brand.className='ux-side-brand';brand.innerHTML='<img src="Our-School-Space-mark.png" alt="شعار مساحتنا المدرسية"><strong>مساحتنا المدرسية</strong><button type="button" class="ux-brand-collapse" aria-label="طي الشريط" title="طي الشريط">'+svg('panel-left-close')+'</button>';aside.append(brand);
  const settings=nav.querySelector('[data-nav="settings"]'),admin=nav.querySelector('[data-nav="admin"]');
  const bottom=document.createElement('div');bottom.className='ux-side-bottom';
  Array.from(nav.querySelectorAll('[data-nav]')).forEach(b=>labelize(b,b.dataset.nav));
