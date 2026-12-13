@@ -2,11 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('standalone')</script>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#397f9a"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes">
+<script>/* تطبيق الوضع الداكن مبكرًا (قبل رسم الصفحة) من نفس المفتاح الذي يحفظ فيه الموقع إعداداته */try{if((JSON.parse(localStorage.getItem('masahatuna-school-v3'))||{}).theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#397f9a"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>مساحتنا المدرسية | عاشر "د"</title>
-<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" href="Our-School-Space.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -120,6 +122,14 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100
 .sp-dots{position:absolute;bottom:7vh;display:flex;gap:8px}.sp-dots b{width:8px;height:8px;border-radius:50%;background:#397f9a;animation:spDot 1s infinite ease-in-out both}.sp-dots b:nth-child(2){animation-delay:.15s}.sp-dots b:nth-child(3){animation-delay:.3s}
 @keyframes spPop{from{opacity:0;transform:scale(.85)}}@keyframes spDot{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
 @media(prefers-color-scheme:dark){#splash{background:#0f2229}#splash p{color:#cfeff2}}
+/* شعار فاتح/داكن: يعتمد على الصنف dark. لا نفرض display على الصورة الظاهرة فتبقى أبعادها وتخطيطها كما في الفاتحة تمامًا */
+/* مربّع شعار بطاقة الدخول كان يبقى فاتحًا في الوضع الداكن (على عكس الهيدر)، فيختفي الشعار الفاتح اللون فوقه؛ نستخدم الخلفية الداكنة نفسها المستعملة للهيدر */
+.dark .auth-logo{background:linear-gradient(135deg,#245a66,#5a3347)}
+html:not(.dark) .logo-dark{display:none!important}
+html.dark .logo-light{display:none!important}
+/* شاشة البداية: خلفيتها داكنة إذا كان الجهاز داكنًا (كما كانت) أو إذا كان الموقع في الوضع الداكن، والشعار يتبع الخلفية */
+.dark #splash{background:#0f2229}.dark #splash p{color:#cfeff2}
+@media(prefers-color-scheme:dark){#splash .logo-light{display:none!important}#splash .logo-dark{display:block!important}}
 .btn,.icon-btn,.admin-tab,.nav button,.project-link,.chk{transition:transform .18s ease,box-shadow .18s ease,filter .18s ease,background .18s ease}
 @media(hover:hover){.btn:hover,.admin-tab:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(33,93,115,.22);filter:brightness(1.06)}.icon-btn:hover{transform:scale(1.12)}.nav button:hover{transform:translateY(-1px);filter:brightness(1.05)}.chk:hover{transform:scale(1.1)}.btn:active{transform:translateY(0) scale(.97)}}
 .fade-l:not(.fade-r){-webkit-mask-image:linear-gradient(to right,transparent,#000 34px);mask-image:linear-gradient(to right,transparent,#000 34px)}
@@ -287,7 +297,7 @@ body{letter-spacing:.005em;background:var(--paper)}
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="masahatuna-refresh.css"><link rel="stylesheet" href="final-polish.css">
 </head>
 <body>
-<div id="splash"><img src="Our-School-Space2.png" onerror="this.onerror=null;this.src='Our-School-Space.png'" alt=""><p>مساحتنا المدرسية</p><i class="sp-dots"><b></b><b></b><b></b></i></div>
+<div id="splash"><img class="logo-light" src="Our-School-Space2.png" onerror="this.onerror=null;this.src='Our-School-Space.png'" alt=""><img class="logo-dark" src="Our-School-Space2-dark.png" onerror="this.onerror=null;this.src='Our-School-Space-dark.png'" alt=""><p>مساحتنا المدرسية</p><i class="sp-dots"><b></b><b></b><b></b></i></div>
 <script>
 /* مستقل عن تهيئة التطبيق: لا تترك شاشة البداية تحجب الموقع عند حدوث خطأ لاحق */
 (function(){
@@ -304,7 +314,7 @@ body{letter-spacing:.005em;background:var(--paper)}
 </script>
 <div class="app">
 <header class="topbar"><div class="topbar-inner">
-<button class="icon-btn menu-btn" onclick="toggleMenu()" aria-label="القائمة">☰</button><div id="navOverlay" class="nav-overlay" onclick="toggleMenu(false)"></div><button class="brand" onclick="go('home')"><span class="brand-icon"><img src="Our-School-Space-mark.png" alt="شعار" onerror="this.replaceWith('🌷')"></span><span><strong>مساحتنا المدرسية</strong><small>عاشر - د · أبو علي إياد · قلقيلية</small></span></button>
+<button class="icon-btn menu-btn" onclick="toggleMenu()" aria-label="القائمة">☰</button><div id="navOverlay" class="nav-overlay" onclick="toggleMenu(false)"></div><button class="brand" onclick="go('home')"><span class="brand-icon"><img class="logo-light" src="Our-School-Space.png" alt="شعار" onerror="this.replaceWith('🌷')"><img class="logo-dark" src="Our-School-Space-dark.png" alt="شعار" onerror="this.onerror=null;this.src='Our-School-Space.png'"></span><span><strong>مساحتنا المدرسية</strong><small>عاشر - د · أبو علي إياد · قلقيلية</small></span></button>
 <nav class="nav" id="mainNav"><button class="active" data-nav="home" onclick="go('home')">الرئيسية</button><button data-nav="schedule" onclick="go('schedule')">الجدول</button><button data-nav="calendar" onclick="go('calendar')">التقويم</button><button data-nav="tasks" onclick="go('tasks')">المهام</button><button data-nav="notes" onclick="go('notes')">ملاحظاتي</button><button data-nav="activities" onclick="go('activities')">أنشطتنا</button><button data-nav="info" onclick="go('info')">الإعلانات</button><button data-nav="books" onclick="go('books')">الكتب</button><button data-nav="family" onclick="go('family')">الأسرة الصفية</button><button data-nav="tools" onclick="go('tools')">الأدوات</button><button data-nav="settings" onclick="go('settings')">الإعدادات</button><button data-nav="guide" onclick="go('guide')">دليل الموقع</button><button data-nav="admin" onclick="go('admin')">الإدارة</button></nav>
 <div class="top-actions"><button class="icon-btn relative" onclick="openNotifications()" aria-label="الإشعارات">🔔<span id="badge" class="badge hidden">0</span></button><button class="icon-btn theme-btn" id="themeBtn" onclick="toggleTheme(event)" aria-label="تبديل الوضع الليلي"><span id="themeIcon">☾</span></button><button class="account-pill" onclick="openProfile()" id="accountName">زائرة</button></div>
 </div></header>
@@ -324,7 +334,7 @@ body{letter-spacing:.005em;background:var(--paper)}
 <section id="notes" class="view hidden"><div class="hero"><p class="eyebrow">مساحة شخصية خاصة</p><h1>ملاحظاتي</h1><p class="muted">دفتر خاص بملاحظاتك الدراسية وأفكارك، لا يراه غير حسابك.</p></div><div id="notesApp" class="ux-notes-layout" style="margin-top:14px"></div></section>
 <section id="activities" class="view hidden"><div class="hero"><p class="eyebrow">أنشطتنا</p><h1>الأنشطة والمشاريع</h1><p class="muted">معرض منظم حسب المواد، مع تسجيل ومراجعة الطالبات المشاركات.</p></div><div id="activityFilter"></div><div id="activityList" class="grid two" style="margin-top:14px"></div></section>
 <section id="info" class="view hidden"><div class="hero"><p class="eyebrow">المعلومات والإعلانات</p><h1>الإعلانات والتنبيهات</h1><p class="muted">الإشعارات المنشورة من الإدارة والمشرفات تظهر هنا وتختفي تلقائيًا عند انتهاء وقتها.</p></div><div id="infoFilter" style="margin-top:14px"></div><div id="announcementList" class="grid" style="margin-top:14px"></div></section>
-<section id="guide" class="view hidden"><div class="hero guide-hero" style="text-align:center"><img class="guide-logo" src="Our-School-Space.png" alt="شعار مساحتنا المدرسية" onerror="this.style.display='none'"><h1 style="margin:6px 0">دليل مساحتنا المدرسية</h1><p class="muted">موقع الصف العاشر - د: كل ما تحتاجينه في مدرستك في مكان واحد.</p></div>
+<section id="guide" class="view hidden"><div class="hero guide-hero" style="text-align:center"><img class="guide-logo logo-light" src="Our-School-Space.png" alt="شعار مساحتنا المدرسية" onerror="this.style.display='none'"><img class="guide-logo logo-dark" src="Our-School-Space-dark.png" alt="شعار مساحتنا المدرسية" onerror="this.onerror=null;this.src='Our-School-Space.png'"><h1 style="margin:6px 0">دليل مساحتنا المدرسية</h1><p class="muted">موقع الصف العاشر - د: كل ما تحتاجينه في مدرستك في مكان واحد.</p></div>
 <div id="installBox" class="metric card guide-card" style="margin-top:14px"></div><div class="section-head"><h2 class="section-title">ماذا يقدّم الموقع؟</h2></div><div class="grid guide-grid">
 <article class="metric card guide-card"><h3>📅 الجدول الحيّ</h3><p class="muted">الحصة الحالية وعدّاد الوقت المتبقي، مع أيام الدوام الاستثنائية وتبديل الجداول تلقائيًا.</p></article>
 <article class="metric card guide-card"><h3>✅ مهامي</h3><p class="muted">أضيفي مهامك مع الأولوية والموعد، وانقلي الواجبات والاختبارات من الإشعارات بضغطة واحدة.</p></article>
@@ -758,7 +768,7 @@ function closeAuthConfirm(){const b=document.getElementById('authConfirmBox');if
 function setAuthMsg(t,type='error'){const el=document.getElementById('authMsg');if(el){el.className='auth-msg '+type;el.textContent=t}}
 function drawAuth(msg=''){
  const login=authTab==='login',noMgr=!MANAGER_EMAIL&&!data.profiles.some(p=>p.role==='manager');
- gateEl().innerHTML=`<div class="auth-card card fade-in"><div class="auth-logo"><img src="Our-School-Space-mark.png" alt="شعار" onerror="this.replaceWith('🌷')"></div><h1>مساحتنا المدرسية</h1><p class="eyebrow" style="margin:0 0 6px">نتعلّم. نشارك. ننجز.</p><p class="muted" style="margin:0">الصف العاشر - د · مدرسة بنات أبو علي إياد الثانوية</p>
+ gateEl().innerHTML=`<div class="auth-card card fade-in"><div class="auth-logo"><img class="logo-light" src="Our-School-Space.png" alt="شعار" onerror="this.replaceWith('🌷')"><img class="logo-dark" src="Our-School-Space-dark.png" alt="شعار" onerror="this.onerror=null;this.src='Our-School-Space.png'"></div><h1>مساحتنا المدرسية</h1><p class="eyebrow" style="margin:0 0 6px">نتعلّم. نشارك. ننجز.</p><p class="muted" style="margin:0">الصف العاشر - د · مدرسة بنات أبو علي إياد الثانوية</p>
  <div class="view-switch auth-tabs"><button class="${login?'active':''}" onclick="authTab='login';drawAuth()">تسجيل الدخول</button><button class="${!login?'active':''}" onclick="authTab='signup';drawAuth()">إنشاء حساب</button></div>
  <form onsubmit="submitAuth(event)" class="grid" style="gap:12px" novalidate>
  ${login?'':'<label class="form-label">الاسم الكامل<input id="aName" class="form-control" autocomplete="name" oninput="arOnly(this)" placeholder="الاسم الرباعي بحروف عربية فقط"></label>'}
