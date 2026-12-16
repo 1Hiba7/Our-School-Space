@@ -35,7 +35,7 @@ const isLive = (n, now) => (!n.showAt || new Date(n.showAt) <= now) && (!n.expir
       const chunk = tokens.slice(i, i + 500);
       const res = await admin.messaging().sendEachForMulticast({
         tokens: chunk,
-        data: { title: (n.type ? '[' + n.type + '] ' : '') + (n.title || ''), body: clean(n.content), url: './' },
+        data: { title: (n.type ? '[' + n.type + '] ' : '') + (n.title || ''), body: clean(n.content), url: './', type: n.type || '', tag: n.id },
         webpush: { headers: { Urgency: 'high', TTL: '86400' } }
       });
       if (res.successCount > 0) ok = true;
