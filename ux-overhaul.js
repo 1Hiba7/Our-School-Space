@@ -18,6 +18,9 @@ users:'<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 
 wrench:'<path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 12l-2-2z"/>',
 'sliders-horizontal':'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/>',
 'map-pin':'<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+'log-out':'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+'log-in':'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
 search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
 shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
 'panel-left-close':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 9l-3 3 3 3"/>',
@@ -25,6 +28,7 @@ shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 
 'chevron-down':'<path d="m6 9 6 6 6-6"/>','chevron-up':'<path d="m6 15 6-6 6 6"/>'
 };return '<svg '+common+'>'+ (p[name]||p.house)+'</svg>'}
 function labelize(b,id){const t=(b.textContent||paths[id]||id).trim();b.textContent='';const ic=document.createElement('span');ic.className='ux-nav-icon';ic.innerHTML=svg(icons[id]||'house');const l=document.createElement('span');l.className='ux-nav-label';l.textContent=t;b.append(ic,l);b.dataset.uxTitle=t;b.title=t;b.setAttribute('aria-label',t)}
+let account0=null;
 function initShell(){
  const nav=$('#mainNav'),head=$('.topbar'),app=$('.app'),main=$('.app>.page');if(!nav||!head||!app||!main||$('#uxSidebar'))return;
  const aside=document.createElement('aside');aside.id='uxSidebar';aside.className='ux-sidebar';aside.setAttribute('aria-label','التنقل الرئيسي');
@@ -39,9 +43,28 @@ function initShell(){
  head.after(aside);
  try{if(localStorage.getItem('masahatuna-sidebar-collapsed')==='1'){aside.classList.add('collapsed');app.classList.add('ux-collapsed')}}catch(e){}syncCollapse();
  const actions=$('.top-actions');if(actions){
-  const search=document.createElement('button');search.type='button';search.className='ux-search-trigger';search.title='بحث موحّد';search.setAttribute('aria-label','بحث موحّد');search.innerHTML=svg('search');search.addEventListener('click',openSearch);actions.prepend(search);
+  const search=document.createElement('button');search.type='button';search.className='ux-search-trigger';search.title='بحث موحّد';search.setAttribute('aria-label','بحث موحّد');search.innerHTML=svg('search')+'<span class="ux-search-text">ابحثي في الإشعارات والمهام والكتب…</span>';search.addEventListener('click',openSearch);actions.prepend(search);
   const account=$('#accountName');if(account){account.classList.add('ux-account');account.setAttribute('aria-label','الحساب والملف الشخصي');account.title='الملف الشخصي';const setAvatar=()=>{const name=(typeof user==='function'&&user()?.name)||'';const avatar=name?name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join(''):'؟';if(account.textContent!==avatar)account.textContent=avatar};setAvatar();new MutationObserver(setAvatar).observe(account,{childList:true,characterData:true,subtree:true})}
  }
+
+ // Account item at the bottom of the sidebar (desktop). Initials only: no photos.
+ const acct=document.createElement('div');acct.className='ux-acct';
+ acct.innerHTML='<button type="button" class="ux-acct-btn" aria-haspopup="menu" aria-expanded="false"><span class="ux-avatar"></span><span class="ux-acct-name"></span></button>';
+ bottom.append(acct);
+ const ab=acct.querySelector('.ux-acct-btn'),av=ab.querySelector('.ux-avatar'),an=ab.querySelector('.ux-acct-name');
+ const acctMenu=document.createElement('div');acctMenu.className='ux-acct-menu';acctMenu.setAttribute('role','menu');acctMenu.hidden=true;document.body.append(acctMenu);
+ const who=()=>{try{const x=typeof user==='function'?user():null;return x&&x.name?x:null}catch(e){return null}};
+ const syncAcct=()=>{const x=who(),nm=x?x.name.trim():'زائرة';av.textContent=x?nm.split(/\s+/).slice(0,2).map(w=>w[0]).join(''):'؟';an.textContent=nm;ab.title=nm;ab.setAttribute('aria-label','الحساب: '+nm)};
+ syncAcct();if(account0=$('#accountName'))new MutationObserver(syncAcct).observe(account0,{childList:true,characterData:true,subtree:true});
+ const closeAcct=()=>{acctMenu.hidden=true;ab.setAttribute('aria-expanded','false')};
+ const item=(ic,label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(cls)b.className=cls;b.innerHTML=svg(ic)+'<span>'+label+'</span>';b.addEventListener('click',()=>{closeAcct();fn()});return b};
+ ab.addEventListener('click',e=>{e.stopPropagation();if(!acctMenu.hidden)return closeAcct();syncAcct();acctMenu.innerHTML='';
+  if(who())acctMenu.append(item('user','الملف الشخصي',()=>openProfile()),item('sliders-horizontal','الإعدادات',()=>window.go('settings')),item('log-out','تسجيل الخروج',()=>logout(),'danger'));
+  else acctMenu.append(item('log-in','تسجيل الدخول',()=>showAuth('login')),item('user','إنشاء حساب',()=>showAuth('signup')));
+  acctMenu.hidden=false;ab.setAttribute('aria-expanded','true');
+  const r=ab.getBoundingClientRect();acctMenu.style.bottom=(innerHeight-r.top+8)+'px';acctMenu.style.right=Math.max(8,innerWidth-r.right)+'px';acctMenu.querySelector('button').focus()});
+ document.addEventListener('click',e=>{if(!acctMenu.hidden&&!acctMenu.contains(e.target))closeAcct()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!acctMenu.hidden){closeAcct();ab.focus()}});
 
  const mobile=document.createElement('nav');mobile.className='ux-mobile-nav';mobile.setAttribute('aria-label','التنقل السريع');
  const items=[['home','الرئيسية'],['schedule','الجدول'],['tasks','المهام'],['calendar','التقويم']];
