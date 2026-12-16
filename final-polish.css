@@ -324,3 +324,13 @@
 
 /* ===== الآلة الحاسبة العلمية: رسالة الخطأ (تظهر بخط أصغر حتى تتسع) ===== */
 .calc-res.err{font-size:1rem;color:var(--danger);font-weight:700;white-space:normal;line-height:1.5;text-align:right}
+
+/* ===== Notification identity ===== */
+:root{--lg-a:#5269c8;--lg-b:#668d78;--lg-c:#2f3f94;--lg-d:#d96f57}
+.dark{--lg-a:#9aa8ee;--lg-b:#9fd0b4;--lg-c:#b9c2f5;--lg-d:#f0a08c}
+.lg-a{fill:var(--lg-a)}.lg-b{fill:var(--lg-b)}.lg-c{fill:var(--lg-c)}.lg-d{fill:var(--lg-d)}
+.logo-mark{display:block}
+.nf-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--nf-c,var(--accent));background:color-mix(in srgb,var(--nf-c,var(--accent)) 13%,var(--card));border:1px solid color-mix(in srgb,var(--nf-c,var(--accent)) 28%,var(--line))}
+.nf-homework{--nf-c:#4f7a63}.nf-exam{--nf-c:#c05b44}.nf-attendance{--nf-c:#4659b3}.nf-announce{--nf-c:#2f3f94}
+.dark .nf-homework{--nf-c:#9fd0b4}.dark .nf-exam{--nf-c:#f0a08c}.dark .nf-attendance{--nf-c:#aab6f2}.dark .nf-announce{--nf-c:#b9c2f5}
+.notice-card h2 svg,.reminder strong svg,.notice-card p svg{vertical-align:-3px}
