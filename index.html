@@ -671,7 +671,7 @@ function diffCol(key,path,items,ops){const prev=SYNC.last[path];if(!prev)return;
 async function syncOut(){if(!cloud||!auth.currentUser)return false;const me=auth.currentUser.uid,ops=[];
  if(can('notifications')){diffCol('announcements','announcements',data.announcements,ops);diffCol('events','events',data.events,ops)}if(can('activities'))diffCol('projects','projects',data.projects,ops);
  if(can('schedule'))[['tt','timetables',data.timetables],['rt','regularTimetables',data.regularTimetables],['att','attendance',data.attendance]].forEach(([k,n,v])=>{const s=stable(v);if(SYNC.last['s:'+n]!==undefined&&SYNC.last['s:'+n]!==s){ops.push({p:'schedule/'+n,v:{payload:s}});SYNC.last['s:'+n]=s}});
- if(SYNC.ready.profiles)diffCol('profiles','profiles',data.profiles,ops);
+ if(SYNC.ready.profiles){const n0=ops.length;diffCol('profiles','profiles',data.profiles,ops);if(!isManager()){const mine=ops.slice(n0).filter(o=>o.p==='profiles/'+me&&o.v);ops.length=n0;mine.forEach(o=>ops.push(o))}}
  if(SYNC.ready.acl&&data.managerId===me)diffCol('acl','acl',aclItems(),ops);
  if(SYNC.ready.tasks)diffCol('tasks','users/'+me+'/tasks',data.tasks.filter(t=>t.profileId===me),ops);
  if(SYNC.ready.notices)diffCol('userNotices','userNotices',data.userNotices,ops);
@@ -691,7 +691,7 @@ function startPrivate(uid){if(SYNC.priv===uid)return SYNC.privP;stopPrivate();SY
  SYNC.privP=new Promise(resolve=>{const need=new Set(['profiles','acl','tasks','state','notices']);SYNC.pu=[];let fired=false;const go=()=>{if(fired)return;fired=true;applyAll(true);resolve()},fin=f=>{need.delete(f);if(!need.size)go()};setTimeout(go,7000);
   const L=(k,q,fn,f)=>SYNC.pu.push(listen(k,q,fn,f,fin));
   L('profiles',db.collection('profiles'),s=>setRemote('profiles','profiles',colItems(s)),'profiles');
-  L('acl',db.collection('acl'),s=>setRemote('acl','acl',colItems(s)),'acl');
+  SYNC.pu.push((()=>{let u2=null;const un=db.collection('acl').onSnapshot(s=>{setRemote('acl','acl',colItems(s));SYNC.ready.acl=true;fin('acl');queueApply()},e=>{if(u2)return;u2=db.collection('acl').doc(uid).onSnapshot(s=>{setRemote('acl','acl',s.exists?[{id:s.id,...s.data()}]:[]);SYNC.ready.acl=true;fin('acl');queueApply()},e2=>{console.warn('acl',e2);SYNC.ready.acl=true;fin('acl')})});return()=>{try{un()}catch(x){}if(u2)try{u2()}catch(x){}}})());
   L('tasks',db.collection('users').doc(uid).collection('tasks'),s=>setRemote('tasks','users/'+uid+'/tasks',colItems(s)),'tasks');
   L('state',db.collection('users').doc(uid).collection('meta').doc('state'),s=>{const dn=((s.exists&&s.data().done)||[]).slice().sort();SYNC.remote.state={done:dn};SYNC.last.state=stable(dn)},'state');
   L('notices',db.collection('userNotices').where('userId','==',uid),s=>setRemote('userNotices','userNotices',colItems(s)),'notices')});
