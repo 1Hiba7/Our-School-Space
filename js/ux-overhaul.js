@@ -32,7 +32,7 @@ let account0=null;
 function initShell(){
  const nav=$('#mainNav'),head=$('.topbar'),app=$('.app'),main=$('.app>.page');if(!nav||!head||!app||!main||$('#uxSidebar'))return;
  const aside=document.createElement('aside');aside.id='uxSidebar';aside.className='ux-sidebar';aside.setAttribute('aria-label','التنقل الرئيسي');
- const brand=document.createElement('div');brand.className='ux-side-brand';brand.innerHTML='<img class="logo-light" src="Our-School-Space.png" alt="شعار مساحتنا المدرسية"><img class="logo-dark" src="Our-School-Space-dark.png" alt="شعار مساحتنا المدرسية" onerror="this.onerror=null;this.src=\'Our-School-Space.png\'"><strong>مساحتنا المدرسية</strong><button type="button" class="ux-brand-collapse" aria-label="طي الشريط" title="طي الشريط">'+svg('panel-left-close')+'</button>';aside.append(brand);
+ const brand=document.createElement('div');brand.className='ux-side-brand';brand.innerHTML='<img class="logo-light" src="assets/images/logo-light.png" alt="شعار مساحتنا المدرسية"><img class="logo-dark" src="assets/images/logo-dark.png" alt="شعار مساحتنا المدرسية" onerror="this.onerror=null;this.src=\'assets/images/logo-light.png\'"><strong>مساحتنا المدرسية</strong><button type="button" class="ux-brand-collapse" aria-label="طي الشريط" title="طي الشريط">'+svg('panel-left-close')+'</button>';aside.append(brand);
  const settings=nav.querySelector('[data-nav="settings"]'),admin=nav.querySelector('[data-nav="admin"]');
  const bottom=document.createElement('div');bottom.className='ux-side-bottom';
  Array.from(nav.querySelectorAll('[data-nav]')).forEach(b=>labelize(b,b.dataset.nav));
@@ -59,7 +59,7 @@ function initShell(){
  const closeAcct=()=>{acctMenu.hidden=true;ab.setAttribute('aria-expanded','false')};
  const item=(ic,label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(cls)b.className=cls;b.innerHTML=svg(ic)+'<span>'+label+'</span>';b.addEventListener('click',()=>{closeAcct();fn()});return b};
  const openMenu=(anchor,below)=>{if(!acctMenu.hidden)return closeAcct();syncAcct();acctMenu.innerHTML='';
-  if(who())acctMenu.append(item('user','الملف الشخصي',()=>openProfile()),item('log-out','تسجيل الخروج',()=>logout(),'danger'));
+  if(who())acctMenu.append(item('user','الملف الشخصي',()=>openProfile()),item('sliders-horizontal','الإعدادات',()=>{go('settings');if(typeof renderSettings==='function')renderSettings()}),item('log-out','تسجيل الخروج',()=>logout(),'danger'));
   else acctMenu.append(item('log-in','تسجيل الدخول',()=>showAuth('login')),item('user','إنشاء حساب',()=>showAuth('signup')));
   acctMenu.hidden=false;ab.setAttribute('aria-expanded','true');
   const r=anchor.getBoundingClientRect();acctMenu.style.top=below?(r.bottom+8)+'px':'auto';acctMenu.style.bottom=below?'auto':(innerHeight-r.top+8)+'px';acctMenu.style.left=below?Math.max(8,r.left)+'px':'auto';acctMenu.style.right=below?'auto':Math.max(8,innerWidth-r.right)+'px';acctMenu.querySelector('button').focus()};
