@@ -588,7 +588,7 @@ setInterval(()=>checkNewNotices(false),30000);
 
 /* ---- الإعدادات ---- */
 const PK=KEY+'-prefs',NTYPES=['دوام','إعلان','واجب','اختبار','عام'];
-let prefs=(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}return{sound:p.sound!==false,notifAll:p.notifAll!==false,types:p.types||{},font:p.font||100,contrast:!!p.contrast,palette:['blue','coral','sage','lavender'].includes(p.palette)?p.palette:'blue',syncNotes:p.syncNotes!==false,syncTimetable:p.syncTimetable!==false,syncTheme:p.syncTheme!==false}})();
+let prefs=(()=>{let p={};try{p=JSON.parse(localStorage.getItem(PK))||{}}catch(e){}return{sound:p.sound!==false,notifAll:p.notifAll!==false,types:p.types||{},font:p.font||100,contrast:!!p.contrast,palette:['blue','coral','sage','lavender'].includes(p.palette)?p.palette:'blue',syncNotes:p.syncNotes!==false,syncTimetable:p.syncTimetable!==false,syncTheme:p.syncTheme!==false,syncSectionOrder:p.syncSectionOrder!==false}})();
 function savePrefs(){try{localStorage.setItem(PK,JSON.stringify(prefs))}catch(e){}}
 function typeOn(t){return prefs.notifAll&&prefs.types[t]!==false}
 const PALETTES={
@@ -607,8 +607,10 @@ function setContrast(v){prefs.contrast=v;savePrefs();applyPrefs()}
 function setSyncNotes(v){prefs.syncNotes=v;savePrefs()}
 function setSyncTimetable(v){prefs.syncTimetable=v;savePrefs()}
 function setSyncTheme(v){prefs.syncTheme=v;savePrefs()}
+function setSyncSectionOrder(v){prefs.syncSectionOrder=v;savePrefs()}
 function setThemeMode(t){data.theme=t;save();applyTheme()}
 function renderSettings(){const el=document.getElementById('settingsBox');if(!el)return;
+  try{
   const sw=(label,on,fn,id)=>`<label class="set-row"><span>${label}</span><input type="checkbox" id="${id}" ${on?'checked':''} onchange="${fn}" style="width:22px;height:22px"></label>`;
   el.innerHTML=`<section class="card" style="padding:18px"><h2 style="margin-top:0">🔔 الإشعارات والأصوات</h2>
 ${sw('استقبال الإشعارات داخل الموقع (الكل)',prefs.notifAll,"setPref('notifAll',this.checked)",'notifAll')}
@@ -626,9 +628,12 @@ ${sw('زيادة التباين',prefs.contrast,"setContrast(this.checked)",'con
 ${sw('مزامنة الملاحظات',prefs.syncNotes,"setSyncNotes(this.checked)",'syncNotes')}
 ${sw('مزامنة الجدول والحصص',prefs.syncTimetable,"setSyncTimetable(this.checked)",'syncTimetable')}
 ${sw('مزامنة السمة (ليل/نهار)',prefs.syncTheme,"setSyncTheme(this.checked)",'syncTheme')}
+${sw('مزامنة ترتيب الأقسام',prefs.syncSectionOrder,"setSyncSectionOrder(this.checked)",'syncSectionOrder')}
 <p class="muted tiny" style="margin-top:8px">ملاحظة: المزامنة تتطلب تسجيل الدخول وتعمل تلقائيًا عند تفعيل كل بند.</p></section>`;
   if(document.getElementById('pushBox'))refreshPush();
   checkUpdate().then(()=>{const e=document.getElementById('setVer');if(e)e.textContent=newVer?'🔄 توجد نسخة جديدة':'✓ أنتِ على أحدث إصدار'})}
+  catch(e){console.warn('[settings] renderSettings content failed',e);el.innerHTML='<section class="card" style="padding:18px"><div class="empty">حدث خطأ أثناء تحميل جزء من إعدادات الموقع. الإعدادات الأساسية لا تزال تعمل. يُرجى إعادة فتح القسم أو تحديث الصفحة.</div></section>';}
+}
 
 /* ---- محتوى تحرّره الإدارة: كتب، روابط، أسرة صفية ---- */
 const CONTENT={

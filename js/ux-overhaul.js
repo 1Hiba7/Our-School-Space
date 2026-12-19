@@ -59,7 +59,7 @@ function initShell(){
  const closeAcct=()=>{acctMenu.hidden=true;ab.setAttribute('aria-expanded','false')};
  const item=(ic,label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(cls)b.className=cls;b.innerHTML=svg(ic)+'<span>'+label+'</span>';b.addEventListener('click',()=>{closeAcct();fn()});return b};
  const openMenu=(anchor,below)=>{if(!acctMenu.hidden)return closeAcct();syncAcct();acctMenu.innerHTML='';
-  if(who())acctMenu.append(item('user','الملف الشخصي',()=>openProfile()),item('sliders-horizontal','الإعدادات',()=>{document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));const s=document.getElementById('settings');if(s)s.classList.remove('hidden');window.scrollTo(0,0);if(typeof renderSettings==='function')renderSettings()}),item('log-out','تسجيل الخروج',()=>logout(),'danger'));
+  if(who())acctMenu.append(item('user','الملف الشخصي',()=>openProfile()),item('sliders-horizontal','الإعدادات',()=>go('settings')),item('log-out','تسجيل الخروج',()=>logout(),'danger'));
   else acctMenu.append(item('log-in','تسجيل الدخول',()=>showAuth('login')),item('user','إنشاء حساب',()=>showAuth('signup')));
   acctMenu.hidden=false;ab.setAttribute('aria-expanded','true');
   const r=anchor.getBoundingClientRect();acctMenu.style.top=below?(r.bottom+8)+'px':'auto';acctMenu.style.bottom=below?'auto':(innerHeight-r.top+8)+'px';acctMenu.style.left=below?Math.max(8,r.left)+'px':'auto';acctMenu.style.right=below?'auto':Math.max(8,innerWidth-r.right)+'px';acctMenu.querySelector('button').focus()};
@@ -73,7 +73,7 @@ function initShell(){
  items.forEach(([id,title])=>{const b=document.createElement('button');b.type='button';b.dataset.mobileNav=id;b.innerHTML=svg(icons[id])+'<span>'+title+'</span>';b.addEventListener('click',()=>window.go(id));mobile.append(b)});
  const more=document.createElement('button');more.type='button';more.className='ux-more';more.innerHTML=svg('list-checks')+'<span>المزيد</span>';mobile.append(more);document.body.append(mobile);
  const moreMenu=document.createElement('div');moreMenu.className='ux-more-menu';moreMenu.setAttribute('role','menu');moreMenu.setAttribute('aria-label','بقية أقسام الموقع');
- Array.from(aside.querySelectorAll('[data-nav]')).filter(b=>!['home','schedule','tasks','calendar'].includes(b.dataset.nav)).forEach(source=>{const id=source.dataset.nav,title=paths[id]||source.textContent.trim(),b=document.createElement('button');b.type='button';b.dataset.moreNav=id;b.innerHTML=svg(icons[id]||'house')+'<span>'+title+'</span>';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();moreMenu.classList.remove('open');window.go(id)});moreMenu.append(b)});
+ Array.from(aside.querySelectorAll('[data-nav]')).filter(b=>!['home','schedule','tasks','calendar','settings'].includes(b.dataset.nav)).forEach(source=>{const id=source.dataset.nav,title=paths[id]||source.textContent.trim(),b=document.createElement('button');b.type='button';b.dataset.moreNav=id;b.innerHTML=svg(icons[id]||'house')+'<span>'+title+'</span>';b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();moreMenu.classList.remove('open');window.go(id)});moreMenu.append(b)});
  document.body.append(moreMenu);
  const syncActive=()=>{const active=aside.querySelector('[data-nav].active')?.dataset.nav;mobile.querySelectorAll('[data-mobile-nav]').forEach(b=>b.classList.toggle('active',b.dataset.mobileNav===active));moreMenu.querySelectorAll('[data-more-nav]').forEach(b=>b.classList.toggle('active',b.dataset.moreNav===active));const staff=!!(window.isStaff&&isStaff());const ab=moreMenu.querySelector('[data-more-nav="admin"]');if(ab)ab.classList.toggle('hidden',!staff);const sourceAdmin=aside.querySelector('[data-nav="admin"]');if(sourceAdmin)sourceAdmin.classList.toggle('hidden',!staff)};
  new MutationObserver(syncActive).observe(aside,{subtree:true,attributes:true,attributeFilter:['class']});syncActive();
@@ -214,7 +214,7 @@ const applyOrder=order=>{
  if(moreMenu){const clones=new Map(Array.from(moreMenu.querySelectorAll('[data-more-nav]')).map(b=>[b.dataset.moreNav,b]));ids.filter(id=>clones.has(id)).forEach(id=>moreMenu.append(clones.get(id)))}
 };
 const prefsDoc=()=>{try{if(typeof cloud!=='undefined'&&cloud&&typeof db!=='undefined'&&db&&curUid())return db.collection('users').doc(curUid()).collection('meta').doc('prefs')}catch(e){}return null};
-const persist=ids=>{try{if(ids&&ids.length)localStorage.setItem(accountKey(),JSON.stringify(ids));else localStorage.removeItem(accountKey())}catch(e){}const d=prefsDoc();if(d)d.set({sectionOrder:ids||[]},{merge:true}).catch(e=>console.warn('section order not synced',e&&e.code))};
+const persist=ids=>{try{if(ids&&ids.length)localStorage.setItem(accountKey(),JSON.stringify(ids));else localStorage.removeItem(accountKey())}catch(e){}if(typeof prefs!=='undefined'&&prefs.syncSectionOrder===false)return;const d=prefsDoc();if(d)d.set({sectionOrder:ids||[]},{merge:true}).catch(e=>console.warn('section order not synced',e&&e.code))};
 let lastKey='';
 const syncOrder=async()=>{const k=accountKey();if(k===lastKey)return;lastKey=k;applyOrder(readOrder());const d=prefsDoc();if(!d)return;try{const snap=await d.get(),remote=snap.exists?cleanOrder(snap.data().sectionOrder):null;if(remote&&accountKey()===k){try{if(remote.length)localStorage.setItem(k,JSON.stringify(remote));else localStorage.removeItem(k)}catch(e){}applyOrder(remote);if(window.__uxRenderOrder)window.__uxRenderOrder()}}catch(e){console.warn('section order not loaded',e&&e.code)}};
 syncOrder();setInterval(syncOrder,700);
@@ -223,7 +223,7 @@ function installSettings(){
  const base=window.renderSettings;
  const wrapped=function(){
   const before=$('#settingsBox');if(before)delete before.dataset.uxCategories;
-  base();
+  try{base()}catch(e){console.warn('[settings] base renderSettings failed',e);}
   const box=$('#settingsBox');if(!box||box.dataset.uxCategories)return;
   const cards=Array.from(box.children).filter(x=>x.tagName==='SECTION');
   if(!cards.length)return;
@@ -238,7 +238,8 @@ function installSettings(){
    ['arrow-up-down','ترتيب أقسام الموقع وإعادتها إلى الترتيب الافتراضي']
   ];
   const categoryIcons={bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 .8-2.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/>',smartphone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>','arrow-up-down':'<path d="m7 7 5-5 5 5M12 2v14m5 1-5 5-5-5"/>'};
-  cards.forEach((card,i)=>{card.classList.add('ux-settings-card');card.hidden=true;const b=document.createElement('button');b.type='button';b.className='ux-settings-category';b.innerHTML='<span class="ux-settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true">'+(categoryIcons[categoryInfo[i]?.[0]]||'')+'</svg></span><span class="ux-settings-category-copy"><strong>'+names[i]+'</strong><small>'+categoryInfo[i][1]+'</small></span><span class="ux-settings-category-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></span>';b.addEventListener('click',()=>select(i));categories.append(b)});
+  const ri=cards.indexOf(reorder);if(ri>=0)cards.splice(ri,1);cards.splice(Math.min(3,cards.length),0,reorder);
+  cards.forEach((card,i)=>{const ci=categoryInfo[i];card.classList.add('ux-settings-card');card.hidden=true;const b=document.createElement('button');b.type='button';b.className='ux-settings-category';b.innerHTML='<span class="ux-settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true">'+(ci?categoryIcons[ci[0]]||'':'')+'</svg></span><span class="ux-settings-category-copy"><strong>'+(names[i]||'')+'</strong><small>'+(ci?ci[1]:'')+'</small></span><span class="ux-settings-category-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></span>';b.addEventListener('click',()=>select(i));categories.append(b)});
   box.prepend(categories);
   const extra=document.createElement('section');extra.className='card ux-accessibility-extra';extra.innerHTML='<h3>إمكانية الوصول</h3><div class="ux-access-actions"><button type="button" data-font="-">تصغير الخط</button><button type="button" data-font="+">تكبير الخط</button><button type="button" data-font="0">الحجم الافتراضي</button></div><label class="ux-setting-toggle"><span>تقليل الحركة والانتقالات</span><input type="checkbox" id="uxReduceMotion"></label>';
   if(cards[1])cards[1].append(extra);else box.append(extra);
@@ -255,7 +256,6 @@ function installSettings(){
    list.innerHTML=ids.map((id,i)=>'<li data-order-id="'+id+'"><button type="button" class="ux-reorder-grip" aria-label="اسحبي لإعادة ترتيب '+label(id)+'">⠿</button><span>'+label(id)+'</span><button type="button" data-up aria-label="تحريك لأعلى" '+(i===0?'disabled':'')+'>↑</button><button type="button" data-down aria-label="تحريك لأسفل" '+(i===ids.length-1?'disabled':'')+'>↓</button></li>').join('');
    list.querySelectorAll('[data-order-id]').forEach(li=>{
     const grip=li.querySelector('.ux-reorder-grip');let pointer=null;
-    /* المستمعات على document: نقل العنصر في DOM يُفقد التقاط المؤشر، فكان السحب يتوقف بعد أول تبديل ولا يُحفظ */
     grip.addEventListener('pointerdown',e=>{if(e.button>0||pointer!==null)return;e.preventDefault();pointer=e.pointerId;li.classList.add('dragging');
      const mv=ev=>{if(ev.pointerId!==pointer)return;ev.preventDefault();if(ev.clientY<70)window.scrollBy(0,-14);else if(ev.clientY>innerHeight-70)window.scrollBy(0,14);const target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('#uxSectionOrderList [data-order-id]');if(!target||target===li)return;const r=target.getBoundingClientRect();if(ev.clientY<r.top+r.height/2)target.before(li);else target.after(li)};
      const up=ev=>{if(ev.pointerId!==pointer)return;pointer=null;document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',up);li.classList.remove('dragging');saveOrder()};
@@ -273,6 +273,7 @@ function installSettings(){
   head.querySelector('.set-close').addEventListener('click',()=>{const v=$('#settings');v&&v.__close&&v.__close()});
   const aside=document.createElement('aside');aside.className='set-aside';aside.innerHTML='<label class="set-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="ابحثي في الإعدادات" aria-label="بحث في الإعدادات" autocomplete="off"></label>';aside.append(categories);
   const main=document.createElement('div');main.className='set-main';main.append(back,...cards);
+  const setHeadCard=document.createElement('section');setHeadCard.className='card ux-settings-head-card';setHeadCard.innerHTML='<div class="ux-section-head"><span class="ux-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><div class="ux-section-copy"><strong>الإعدادات</strong><small>إدارة تفضيلات الموقع والمظهر والمزامنة والإشعارات.</small></div></div>';main.prepend(setHeadCard);
   box.classList.add('set-modal');box.append(head,aside,main);
   const sq=aside.querySelector('input');sq.addEventListener('input',()=>{const v=sq.value.trim().toLowerCase();let first=-1;Array.from(categories.children).forEach((b,n)=>{const hit=!v||(b.textContent+' '+cards[n].textContent).toLowerCase().includes(v);b.hidden=!hit;if(hit&&first<0)first=n;cards[n].querySelectorAll('.set-row,.ux-setting-toggle,.ux-access-actions').forEach(r=>r.classList.toggle('set-dim',!!v&&!r.textContent.toLowerCase().includes(v)))});if(v&&first>=0&&wide())select(first)});
   window.__uxSettingsShow=showCategories;
@@ -284,7 +285,7 @@ function installSettingsModal(){
  const view=document.getElementById('settings');if(!view||view.dataset.uxModal)return;view.dataset.uxModal='1';
  const origGo=window.go;let lastFocus=null;
  const closeM=()=>{view.classList.add('hidden');document.body.classList.remove('set-open');if(lastFocus&&lastFocus.focus)lastFocus.focus()};
- const openM=()=>{lastFocus=document.activeElement;if(typeof window.renderSettings==='function')window.renderSettings();view.classList.remove('hidden');document.body.classList.add('set-open');setTimeout(()=>(view.querySelector('.ux-settings-category.active')||view.querySelector('.ux-settings-category'))?.focus(),60)};
+  const openM=()=>{lastFocus=document.activeElement;try{if(typeof window.renderSettings==='function')window.renderSettings()}catch(e){console.warn('[settings] renderSettings failed',e);const box=$('#settingsBox');if(box)box.innerHTML='<section class="card" style="padding:18px"><div class="empty">تعذر تحميل محتوى الإعدادات جزئياً. يُرجى إعادة فتح القسم. إذا استمرت المشكلة، حدّثي الصفحة.</div></section>';}view.classList.remove('hidden');document.body.classList.add('set-open');setTimeout(()=>(view.querySelector('.ux-settings-category.active')||view.querySelector('.ux-settings-category'))?.focus(),60)};
  window.go=function(id){if(id==='settings'){openM();return}if(document.body.classList.contains('set-open')){view.classList.add('hidden');document.body.classList.remove('set-open')}return origGo.apply(this,arguments)};
  window.openSettings=openM;view.__close=closeM;
  view.addEventListener('mousedown',e=>{if(e.target===view)closeM()});
