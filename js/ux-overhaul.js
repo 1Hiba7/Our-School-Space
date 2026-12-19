@@ -59,7 +59,7 @@ function initShell(){
  const closeAcct=()=>{acctMenu.hidden=true;ab.setAttribute('aria-expanded','false')};
  const item=(ic,label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(cls)b.className=cls;b.innerHTML=svg(ic)+'<span>'+label+'</span>';b.addEventListener('click',()=>{closeAcct();fn()});return b};
  const openMenu=(anchor,below)=>{if(!acctMenu.hidden)return closeAcct();syncAcct();acctMenu.innerHTML='';
-  if(who())acctMenu.append(item('user','الملف الشخصي',()=>openProfile()),item('sliders-horizontal','الإعدادات',()=>{go('settings');if(typeof renderSettings==='function')renderSettings()}),item('log-out','تسجيل الخروج',()=>logout(),'danger'));
+  if(who())acctMenu.append(item('user','الملف الشخصي',()=>openProfile()),item('sliders-horizontal','الإعدادات',()=>{window.go('settings');setTimeout(()=>{if(typeof window.renderSettings==='function')window.renderSettings()},0)}),item('log-out','تسجيل الخروج',()=>logout(),'danger'));
   else acctMenu.append(item('log-in','تسجيل الدخول',()=>showAuth('login')),item('user','إنشاء حساب',()=>showAuth('signup')));
   acctMenu.hidden=false;ab.setAttribute('aria-expanded','true');
   const r=anchor.getBoundingClientRect();acctMenu.style.top=below?(r.bottom+8)+'px':'auto';acctMenu.style.bottom=below?'auto':(innerHeight-r.top+8)+'px';acctMenu.style.left=below?Math.max(8,r.left)+'px':'auto';acctMenu.style.right=below?'auto':Math.max(8,innerWidth-r.right)+'px';acctMenu.querySelector('button').focus()};
