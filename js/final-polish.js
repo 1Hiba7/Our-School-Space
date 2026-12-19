@@ -1,0 +1,97 @@
+/* Final interaction polish for Masahatuna — additive, no Firebase/data changes. */
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const mq=window.matchMedia('(max-width:900px)');
+function activeSection(){return $('.view:not(.hidden)')?.id||'home'}
+function closeCreateMenu(){
+ const m=$('#uxCreateMenu'),f=$('#uxCreateFab');if(m){m.hidden=true;m.classList.remove('is-open')}if(f){f.classList.remove('is-open');f.setAttribute('aria-expanded','false')}
+}
+function polishNav(){
+ const more=$('.ux-more');
+ if(more){
+  more.setAttribute('aria-label','المزيد من الأقسام');
+  more.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>المزيد</span>';
+ }
+ $$('.ux-sidebar .ux-side-bottom button').forEach(b=>{
+  b.classList.add('ux-side-action');
+  const title=b.dataset.uxTitle||b.getAttribute('aria-label')||b.textContent.trim();
+  b.title=title;
+ });
+ const sync=()=>{
+  const current=activeSection();
+  $$('.ux-sidebar [data-nav],.ux-mobile-nav [data-mobile-nav],.ux-more-menu [data-more-nav]').forEach(b=>{
+   const id=b.dataset.nav||b.dataset.mobileNav||b.dataset.moreNav;
+   const on=id===current;b.classList.toggle('active',on);
+   if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
+ };
+ sync();
+ const nav=$('#mainNav');
+ if(nav&&!nav.dataset.finalSync){nav.dataset.finalSync='1';new MutationObserver(sync).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']})}
+}
+function polishCreate(){
+ // Keep task actions in their original sections; the floating menu is an additional shortcut.
+ const menu=$('#uxCreateMenu'),fab=$('#uxCreateFab');
+ if(menu&&!menu.dataset.finalPolish){
+  menu.dataset.finalPolish='1';
+  const mo=new MutationObserver(()=>{if(!menu.hidden)requestAnimationFrame(()=>menu.classList.add('is-open'));else menu.classList.remove('is-open')});
+  mo.observe(menu,{attributes:true,attributeFilter:['hidden']});
+  menu.querySelectorAll('button').forEach(b=>b.addEventListener('click',closeCreateMenu));
+ }
+ if(fab){fab.style.bottom=mq.matches?'calc(96px + env(safe-area-inset-bottom))':'28px'}
+}
+function polishNotes(){
+ const list=$('#uxNoteList');
+ if(list&&!list.dataset.finalEmpty){
+  list.dataset.finalEmpty='1';
+  const mo=new MutationObserver(()=>{
+   const empty=list.querySelector('.empty');
+   if(empty&&$('#uxNoteSearch')?.value.trim())empty.textContent='لم نعثر على ملاحظات تطابق عبارة البحث. جرّبي كلمة أخرى.';
+   else if(empty)empty.textContent='لا توجد ملاحظات بعد. أنشئي ملاحظتك الأولى.';
+  });
+  mo.observe(list,{childList:true,subtree:true});
+ }
+ const editor=$('#uxNoteEditor');
+ if(editor&&!editor.dataset.finalClose){
+  editor.dataset.finalClose='1';
+  editor.addEventListener('click',e=>{
+   const close=e.target.closest('#uxCloseNote');if(!close)return;
+   if(!mq.matches){editor.classList.remove('desktop-open');editor.hidden=true}
+  });
+ }
+}
+function polishToolbar(){
+ const bar=$('#taskList .sel-bar');
+ if(bar){bar.classList.add('ux-floating-selection');bar.style.setProperty('--safe-bottom','env(safe-area-inset-bottom)')}
+}
+function scopedSearch(){}
+function polishNoteActions(){
+ const root=$('#notesApp');if(!root||root.dataset.iconActions)return;root.dataset.iconActions='1';
+ const draw=()=>{
+  const pin=$('#uxPinNote'),del=$('#uxDeleteNote');
+  if(pin&&!pin.dataset.iconOnly){pin.dataset.iconOnly='1';pin.title=pin.textContent.trim();pin.setAttribute('aria-label',pin.title);pin.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-4 1-4 5-1 6-2-2-2-2 6-1 5-4z"/><path d="m5 19 4-4"/></svg>';}
+  if(del&&!del.dataset.iconOnly){del.dataset.iconOnly='1';del.title='حذف الملاحظة';del.setAttribute('aria-label','حذف الملاحظة');del.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>';}
+ }
+ draw();new MutationObserver(draw).observe(root,{childList:true,subtree:true});
+}
+function layout(){
+ polishNav();polishCreate();polishNotes();polishToolbar();polishNoteActions();
+}
+function boot(){
+ layout();scopedSearch();
+ window.addEventListener('resize',()=>{const f=$('#uxCreateFab');if(f)f.style.bottom=mq.matches?'calc(96px + env(safe-area-inset-bottom))':'28px'});
+ // Re-apply only on explicit section changes, not on every DOM mutation.
+ if(typeof window.go==='function'&&!window.go.__finalPolish){const base=window.go;const wrapped=function(){const r=base.apply(this,arguments);setTimeout(layout,0);return r};wrapped.__finalPolish=true;window.go=wrapped}
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+/* Reopen desktop note detail when a note card is selected after closing it. */
+(function(){
+ const list=document.getElementById('uxNoteList'),detail=document.getElementById('uxNoteEditor');
+ if(!list||!detail)return;
+ list.addEventListener('click',e=>{
+  if(!e.target.closest('[data-note]'))return;
+  requestAnimationFrame(()=>{detail.hidden=false;detail.classList.add('desktop-open')});
+ });
+})();
