@@ -229,15 +229,16 @@ function installSettings(){
   if(!cards.length)return;
   const reorder=document.createElement('section');reorder.className='card ux-reorder-section';reorder.innerHTML='<h3>ترتيب الأقسام</h3><p class="muted">رتّبي الأقسام بالطريقة التي تناسبك. يُحفظ الترتيب لحسابك على هذا الجهاز.</p><ol class="ux-reorder-list" id="uxSectionOrderList"></ol><button type="button" class="btn secondary" id="uxResetSectionOrder">إعادة الترتيب الافتراضي</button>';
   box.append(reorder);cards.push(reorder);
-  const names=['الإشعارات والأصوات','المظهر وسهولة القراءة','التطبيق','ترتيب الأقسام'];
-  const categories=document.createElement('div');categories.className='ux-settings-categories';categories.setAttribute('aria-label','فئات الإعدادات');
-  const categoryInfo=[
-   ['bell','إدارة التنبيهات والأصوات وتفضيلات أنواع الإشعارات'],
-   ['palette','الثيم وألوان الهوية وحجم الخط والتباين وإمكانية الوصول'],
-   ['smartphone','تحديث التطبيق وتثبيته عند دعم الجهاز'],
-   ['arrow-up-down','ترتيب أقسام الموقع وإعادتها إلى الترتيب الافتراضي']
-  ];
-  const categoryIcons={bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 .8-2.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/>',smartphone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>','arrow-up-down':'<path d="m7 7 5-5 5 5M12 2v14m5 1-5 5-5-5"/>'};
+    const names=['الإشعارات والأصوات','المظهر وسهولة القراءة','التطبيق','ترتيب الأقسام','المزامنة مع الحساب'];
+    const categories=document.createElement('div');categories.className='ux-settings-categories';categories.setAttribute('aria-label','فئات الإعدادات');
+    const categoryInfo=[
+     ['bell','إدارة التنبيهات والأصوات وتفضيلات أنواع الإشعارات'],
+     ['palette','الثيم وألوان الهوية وحجم الخط والتباين وإمكانية الوصول'],
+     ['smartphone','تحديث التطبيق وتثبيته عند دعم الجهاز'],
+     ['arrow-up-down','ترتيب أقسام الموقع وإعادتها إلى الترتيب الافتراضي'],
+     ['sync','مزامنة بيانات حسابك والأعدادات بين أجهزتك']
+    ];
+  const categoryIcons={bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',palette:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 .8-2.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/>',smartphone:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>','arrow-up-down':'<path d="m7 7 5-5 5 5M12 2v14m5 1-5 5-5-5"/>',sync:'<path d="M12 2a6 6 0 0 0-6 6v3a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-3a6 6 0 0 0-6-6z"/><path d="m12 12 3-3-3-3"/>'};
   const ri=cards.indexOf(reorder);if(ri>=0)cards.splice(ri,1);cards.splice(Math.min(3,cards.length),0,reorder);
   cards.forEach((card,i)=>{const ci=categoryInfo[i];card.classList.add('ux-settings-card');card.hidden=true;const b=document.createElement('button');b.type='button';b.className='ux-settings-category';b.innerHTML='<span class="ux-settings-category-icon"><svg viewBox="0 0 24 24" aria-hidden="true">'+(ci?categoryIcons[ci[0]]||'':'')+'</svg></span><span class="ux-settings-category-copy"><strong>'+(names[i]||'')+'</strong><small>'+(ci?ci[1]:'')+'</small></span><span class="ux-settings-category-arrow" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></span>';b.addEventListener('click',()=>select(i));categories.append(b)});
   box.prepend(categories);
@@ -249,7 +250,7 @@ function installSettings(){
   function wide(){return matchMedia('(min-width:701px)').matches}
   function paint(i){Array.from(categories.children).forEach((b,n)=>b.classList.toggle('active',n===i&&wide()))}
   function showCategories(){cards.forEach(c=>c.hidden=true);extra.hidden=true;reorder.hidden=true;if(wide()){let s=0;try{s=Number(localStorage.getItem('masahatuna-settings-tab'))||0}catch(e){}select(s>=0&&s<cards.length?s:0);return}aside.hidden=false;main.hidden=true;back.hidden=true}
-  function select(i){aside.hidden=!wide();main.hidden=false;back.hidden=wide();main.scrollTop=0;paint(i);cards.forEach((c,n)=>c.hidden=n!==i);extra.hidden=i!==1;reorder.hidden=i!==3;try{localStorage.setItem('masahatuna-settings-tab',String(i))}catch(e){}}
+    function select(i){aside.hidden=!wide();main.hidden=false;back.hidden=wide();main.scrollTop=0;paint(i);cards.forEach((c,n)=>c.hidden=n!==i);extra.hidden=i!==1;reorder.hidden=i!==3;try{localStorage.setItem('masahatuna-settings-tab',String(i))}catch(e){}}
   const renderOrder=()=>{
    const list=document.getElementById('uxSectionOrderList')||reorder.querySelector('#uxSectionOrderList');if(!list||!nav)return;
    const ids=navItems().filter(b=>!b.classList.contains('hidden')).map(b=>b.dataset.nav);
@@ -273,7 +274,6 @@ function installSettings(){
   head.querySelector('.set-close').addEventListener('click',()=>{const v=$('#settings');v&&v.__close&&v.__close()});
   const aside=document.createElement('aside');aside.className='set-aside';aside.innerHTML='<label class="set-search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="ابحثي في الإعدادات" aria-label="بحث في الإعدادات" autocomplete="off"></label>';aside.append(categories);
   const main=document.createElement('div');main.className='set-main';main.append(back,...cards);
-  const setHeadCard=document.createElement('section');setHeadCard.className='card ux-settings-head-card';setHeadCard.innerHTML='<div class="ux-section-head"><span class="ux-section-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><div class="ux-section-copy"><strong>الإعدادات</strong><small>إدارة تفضيلات الموقع والمظهر والمزامنة والإشعارات.</small></div></div>';main.prepend(setHeadCard);
   box.classList.add('set-modal');box.append(head,aside,main);
   const sq=aside.querySelector('input');sq.addEventListener('input',()=>{const v=sq.value.trim().toLowerCase();let first=-1;Array.from(categories.children).forEach((b,n)=>{const hit=!v||(b.textContent+' '+cards[n].textContent).toLowerCase().includes(v);b.hidden=!hit;if(hit&&first<0)first=n;cards[n].querySelectorAll('.set-row,.ux-setting-toggle,.ux-access-actions').forEach(r=>r.classList.toggle('set-dim',!!v&&!r.textContent.toLowerCase().includes(v)))});if(v&&first>=0&&wide())select(first)});
   window.__uxSettingsShow=showCategories;
